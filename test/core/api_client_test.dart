@@ -1,0 +1,89 @@
+import 'package:cambodia_trip_booking/core/errors/app_exception.dart';
+import 'package:cambodia_trip_booking/core/network/api_client.dart';
+import 'package:cambodia_trip_booking/core/security/token_store.dart';
+import 'package:cambodia_trip_booking/core/storage/key_value_store.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockRequestHandler extends Mock implements RequestInterceptorHandler {}
+
+class _MockTokenStore extends Mock implements TokenStore {}
+
+void main() {
+  setUpAll(() {
+    registerFallbackValue(RequestOptions());
+    registerFallbackValue(DioException(requestOptions: RequestOptions()));
+  });
+
+  group('HttpsOnlyInterceptor', () {
+    test('passes HTTPS requests through', () {
+      final handler = _MockRequestHandler();
+      final options = RequestOptions(path: 'https://api.example.com/v1/trips');
+      HttpsOnlyInterceptor().onRequest(options, handler);
+      verify(() => handler.next(options)).called(1);
+      verifyNever(() => handler.reject(any()));
+    });
+
+    test('blocks plain HTTP before it is sent', () {
+      final handler = _MockRequestHandler();
+      final options = RequestOptions(path: 'http://api.example.com/v1/trips');
+      HttpsOnlyInterceptor().onRequest(options, handler);
+      final error =
+          verify(() => handler.reject(captureAny())).captured.single
+              as DioException;
+      expect(error.error, isA<NetworkException>());
+      verifyNever(() => handler.next(any()));
+    });
+  });
+
+  group('AuthInterceptor', () {
+    test('adds a bearer token when one is stored', () async {
+      final tokens = _MockTokenStore();
+      when(tokens.readAccessToken).thenAnswer((_) async => 'abc');
+      final handler = _MockRequestHandler();
+      final options = RequestOptions(path: 'https://api.example.com');
+      await AuthInterceptor(tokens).onRequest(options, handler);
+      expect(options.headers['Authorization'], 'Bearer abc');
+      verify(() => handler.next(options)).called(1);
+    });
+
+    test('sends no header without a token', () async {
+      final handler = _MockRequestHandler();
+      final options = RequestOptions(path: 'https://api.example.com');
+      await AuthInterceptor(
+        TokenStore(InMemoryStore()),
+      ).onRequest(options, handler);
+      expect(options.headers.containsKey('Authorization'), isFalse);
+    });
+  });
+
+  group('mapDioException', () {
+    DioException response(int status) => DioException(
+      requestOptions: RequestOptions(path: '/v1/trips'),
+      type: DioExceptionType.badResponse,
+      response: Response(
+        requestOptions: RequestOptions(path: '/v1/trips'),
+        statusCode: status,
+      ),
+    );
+
+    test('maps transport and HTTP errors to AppException types', () {
+      expect(
+        mapDioException(
+          DioException(
+            requestOptions: RequestOptions(),
+            type: DioExceptionType.connectionTimeout,
+          ),
+        ),
+        isA<NetworkException>(),
+      );
+      expect(mapDioException(response(401)), isA<UnauthorizedException>());
+      expect(mapDioException(response(404)), isA<NotFoundException>());
+      expect(mapDioException(response(422)), isA<ValidationException>());
+      final server = mapDioException(response(503));
+      expect(server, isA<ServerException>());
+      expect((server as ServerException).statusCode, 503);
+    });
+  });
+}

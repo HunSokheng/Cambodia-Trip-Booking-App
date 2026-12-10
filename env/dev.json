@@ -1,0 +1,5 @@
+{
+  "APP_ENV": "dev",
+  "API_BASE_URL": "https://api.example.invalid",
+  "USE_MOCK_DATA": true
+}

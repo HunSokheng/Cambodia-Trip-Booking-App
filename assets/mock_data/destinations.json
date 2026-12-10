@@ -1,0 +1,263 @@
+{
+  "_notice": "MOCK DATA - sample content for development only. Destinations are real places; trips, prices, schedules, hosts and ratings are invented. Hosts are fictional. Entry fees and travel times are approximate.",
+  "destinations": [
+    {
+      "id": "angkor_wat",
+      "name": "Angkor Wat",
+      "khmerName": "ប្រាសាទអង្គរវត្ត",
+      "province": "Siem Reap",
+      "category": "temples",
+      "tagline": "The world’s largest religious monument",
+      "description": "Built in the early 12th century under King Suryavarman II, Angkor Wat is the masterpiece of Khmer architecture and the symbol on Cambodia’s flag. Its five lotus-bud towers rise above a wide moat, and its galleries hold some of the longest continuous bas-reliefs in the world. Arrive before dawn to watch the towers reflected in the lotus ponds as the sky turns gold.",
+      "image": "angkor_wat.jpg",
+      "rating": 4.9,
+      "reviewCount": 2140,
+      "bestTimeToVisit": "November – March (cool, dry season)",
+      "suggestedStay": "2 – 3 days for the Angkor park",
+      "gettingThere": "Fly into Siem Reap–Angkor International Airport, or travel about 5–6 hours by road from Phnom Penh. The temple is around 7 km north of Siem Reap town by tuk-tuk.",
+      "entryInfo": "Angkor Pass required (1, 3 or 7-day). Buy at the official ticket centre or online and check current prices before you go.",
+      "highlights": [
+        "Sunrise over the reflecting ponds",
+        "The Churning of the Ocean of Milk bas-relief",
+        "Bakan, the steep central sanctuary"
+      ],
+      "travelTips": [
+        "Cover shoulders and knees, as it is an active religious site.",
+        "Bring water, a hat and a torch for pre-dawn visits.",
+        "Visit the inner galleries late morning, when the crowds thin out."
+      ],
+      "isFeatured": true
+    },
+    {
+      "id": "bayon",
+      "name": "Bayon Temple",
+      "khmerName": "ប្រាសាទបាយ័ន",
+      "province": "Siem Reap",
+      "category": "temples",
+      "tagline": "More than 200 serene stone faces",
+      "description": "At the heart of the walled city of Angkor Thom, the Bayon was built by King Jayavarman VII in the late 12th century. Its towers are carved with calm, smiling faces that seem to follow you through the maze of galleries. The outer walls show lively scenes of daily life, markets and naval battles.",
+      "image": "bayon.jpg",
+      "rating": 4.8,
+      "reviewCount": 1385,
+      "bestTimeToVisit": "November – March; early morning light is best",
+      "suggestedStay": "Half a day with Angkor Thom",
+      "gettingThere": "About 2 km north of Angkor Wat, inside Angkor Thom. Reach it by tuk-tuk, bicycle or electric bike from Siem Reap.",
+      "entryInfo": "Included in the Angkor Pass.",
+      "highlights": [
+        "The face towers of the upper terrace",
+        "Bas-reliefs of everyday Khmer life",
+        "Terrace of the Elephants nearby"
+      ],
+      "travelTips": [
+        "Go at opening time for soft light on the faces.",
+        "Combine with Baphuon and the Terrace of the Leper King."
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "ta_prohm",
+      "name": "Ta Prohm",
+      "khmerName": "ប្រាសាទតាព្រហ្ម",
+      "province": "Siem Reap",
+      "category": "temples",
+      "tagline": "Where the jungle embraces the stone",
+      "description": "Ta Prohm was left much as it was found: giant silk-cotton and strangler fig trees grow out of its walls and towers. Founded by Jayavarman VII as a Buddhist monastery, it is one of the most atmospheric temples in the Angkor park, and one that film crews love.",
+      "image": "ta_prohm.jpg",
+      "rating": 4.8,
+      "reviewCount": 1210,
+      "bestTimeToVisit": "November – March; arrive early to avoid crowds",
+      "suggestedStay": "2 – 3 hours",
+      "gettingThere": "East of Angkor Thom, around 30 minutes from Siem Reap.",
+      "entryInfo": "Included in the Angkor Pass.",
+      "highlights": [
+        "Tree roots wrapping the gallery walls",
+        "The quiet courtyards of the inner enclosure"
+      ],
+      "travelTips": [
+        "Follow the wooden walkways; some areas are fragile.",
+        "Overcast days are great for photography here."
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "phnom_penh",
+      "name": "Phnom Penh",
+      "khmerName": "ភ្នំពេញ",
+      "province": "Phnom Penh",
+      "category": "city",
+      "tagline": "Royal palaces and riverside life",
+      "description": "Cambodia’s capital sits where the Mekong and Tonle Sap rivers meet. Explore the golden spires of the Royal Palace and the Silver Pagoda, browse the art-deco Central Market, and learn about the country’s history at its museums and memorials. In the evening, the riverside promenade comes alive with food stalls and families.",
+      "image": "royal_palace.jpg",
+      "rating": 4.6,
+      "reviewCount": 1630,
+      "bestTimeToVisit": "November – February",
+      "suggestedStay": "2 – 3 days",
+      "gettingThere": "Techo International Airport serves the capital; buses connect to all major towns.",
+      "entryInfo": "Royal Palace and Silver Pagoda require a ticket; modest dress (shoulders and knees covered) is enforced.",
+      "highlights": [
+        "Royal Palace and Silver Pagoda",
+        "National Museum of Cambodia",
+        "Sunset along Sisowath Quay"
+      ],
+      "travelTips": [
+        "Use a ride-hailing app or agree tuk-tuk fares in advance.",
+        "Many sights close for lunch between about 11:00 and 14:00."
+      ],
+      "isFeatured": true
+    },
+    {
+      "id": "koh_rong",
+      "name": "Koh Rong Sanloem",
+      "khmerName": "កោះរ៉ុងសន្លឹម",
+      "province": "Preah Sihanouk",
+      "category": "beaches",
+      "tagline": "Quiet bays and powder-white sand",
+      "description": "A short ferry ride from Sihanoukville, Koh Rong Sanloem is a laid-back island of jungle-backed beaches and clear water. Saracen Bay curves for kilometres, while smaller coves such as Lazy Beach feel wonderfully remote. Snorkel by day and look for bioluminescent plankton after dark.",
+      "image": "koh_rong.jpg",
+      "rating": 4.7,
+      "reviewCount": 940,
+      "bestTimeToVisit": "November – May (calmer seas)",
+      "suggestedStay": "2 – 4 nights",
+      "gettingThere": "Travel to Sihanoukville by bus or expressway (about 2.5 – 3 hours from Phnom Penh), then take a ferry of roughly 45 minutes.",
+      "entryInfo": "No entry fee. Ferry tickets are bought separately.",
+      "highlights": [
+        "Saracen Bay and Lazy Beach",
+        "Snorkelling around the coral reefs",
+        "Bioluminescent plankton at night"
+      ],
+      "travelTips": [
+        "Bring cash: ATMs on the island are limited.",
+        "Ferries may be cancelled in rough weather; keep a buffer day."
+      ],
+      "isFeatured": true
+    },
+    {
+      "id": "kampot",
+      "name": "Kampot",
+      "khmerName": "កំពត",
+      "province": "Kampot",
+      "category": "nature",
+      "tagline": "Riverside sunsets and famous pepper",
+      "description": "A relaxed riverside town at the foot of Bokor Mountain, Kampot is known for its colonial-era shophouses, slow sunset boat rides and world-renowned Kampot pepper. Cycle out to pepper farms and salt fields, or drive up to the cool, misty plateau of Bokor National Park.",
+      "image": "kampot.jpg",
+      "rating": 4.6,
+      "reviewCount": 720,
+      "bestTimeToVisit": "November – April",
+      "suggestedStay": "2 – 3 days",
+      "gettingThere": "About 3 hours by road from Phnom Penh.",
+      "entryInfo": "Town is free; Bokor National Park access is by road.",
+      "highlights": [
+        "Sunset cruise on the Praek Tuek Chhu river",
+        "Kampot pepper farm tours",
+        "Bokor Mountain viewpoints"
+      ],
+      "travelTips": [
+        "Rent a scooter only if you hold a valid licence and helmet.",
+        "Pair with nearby Kep for a coastal weekend."
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "kep",
+      "name": "Kep",
+      "khmerName": "កែប",
+      "province": "Kep",
+      "category": "beaches",
+      "tagline": "Seaside crab market and island hops",
+      "description": "Once a 1960s seaside retreat, Kep is a sleepy coastal town famous for fresh crab cooked with green Kampot pepper at its lively crab market. Hike the trails of Kep National Park or take a boat to Koh Tonsay (Rabbit Island) for a lazy afternoon.",
+      "image": "kep.jpg",
+      "rating": 4.5,
+      "reviewCount": 510,
+      "bestTimeToVisit": "November – May",
+      "suggestedStay": "1 – 2 days",
+      "gettingThere": "About 3.5 hours from Phnom Penh, 30 minutes from Kampot.",
+      "entryInfo": "Small fee for Kep National Park trails.",
+      "highlights": [
+        "Crab market and seafood with green pepper",
+        "Boat trip to Koh Tonsay",
+        "Sunset from the Kep jetty"
+      ],
+      "travelTips": [
+        "Eat crab at lunchtime, when the catch is freshest."
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "tonle_sap",
+      "name": "Tonle Sap Lake",
+      "khmerName": "បឹងទន្លេសាប",
+      "province": "Siem Reap",
+      "category": "culture",
+      "tagline": "Floating villages on Southeast Asia’s great lake",
+      "description": "The Tonle Sap is Southeast Asia’s largest freshwater lake, and it swells several times over in the wet season. Communities live in stilted and floating houses, moving with the water. A respectful, community-run boat trip shows how life adapts to the seasons.",
+      "image": "tonle_sap.jpg",
+      "rating": 4.4,
+      "reviewCount": 860,
+      "bestTimeToVisit": "August – December (high water)",
+      "suggestedStay": "Half a day",
+      "gettingThere": "Around 30 – 60 minutes by road from Siem Reap.",
+      "entryInfo": "Boat ticket payable at the community pier.",
+      "highlights": [
+        "Stilted houses of the floating village",
+        "Flooded mangrove forest by small boat",
+        "Sunset over the open lake"
+      ],
+      "travelTips": [
+        "Choose community-run boats so income stays local.",
+        "Ask before photographing people and homes."
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "battambang",
+      "name": "Battambang",
+      "khmerName": "បាត់ដំបង",
+      "province": "Battambang",
+      "category": "culture",
+      "tagline": "Colonial streets, art and the bamboo train",
+      "description": "Cambodia’s second city keeps a gentle, small-town feel, with well-preserved French-era architecture, a creative arts scene and circus school, and rice-growing countryside all around. Ride the bamboo train (norry) near Banan, and climb to hilltop temples at Phnom Sampov and Wat Banan.",
+      "image": "battambang.jpg",
+      "rating": 4.5,
+      "reviewCount": 640,
+      "bestTimeToVisit": "November – March",
+      "suggestedStay": "2 days",
+      "gettingThere": "About 5 hours by bus from Phnom Penh, or around 3 hours from Siem Reap.",
+      "entryInfo": "Small fees for the bamboo train and hilltop temples.",
+      "highlights": [
+        "Bamboo train ride through rice fields",
+        "Sunset bat exodus at Phnom Sampov",
+        "Contemporary circus performance"
+      ],
+      "travelTips": [
+        "Hire a local tuk-tuk driver for the countryside loop."
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "mondulkiri",
+      "name": "Mondulkiri",
+      "khmerName": "មណ្ឌលគិរី",
+      "province": "Mondulkiri",
+      "category": "nature",
+      "tagline": "Rolling hills, waterfalls and cool air",
+      "description": "In Cambodia’s far east, Mondulkiri is a land of grassy hills, pine forests and thundering waterfalls such as Bousra. It is home to the Indigenous Bunong people. Trek through the forest, visit an ethical elephant sanctuary and enjoy the cool evenings in Sen Monorom.",
+      "image": "mondulkiri.jpg",
+      "rating": 4.7,
+      "reviewCount": 430,
+      "bestTimeToVisit": "November – April; waterfalls peak after the rains",
+      "suggestedStay": "2 – 3 days",
+      "gettingThere": "About 6 – 7 hours by road from Phnom Penh to Sen Monorom.",
+      "entryInfo": "Small fee at Bousra Waterfall.",
+      "highlights": [
+        "Bousra Waterfall",
+        "Sea-of-forest viewpoint at sunrise",
+        "Bunong village visits with local guides"
+      ],
+      "travelTips": [
+        "Pack a light jacket, as nights can be cool.",
+        "Only visit elephant projects that do not allow riding."
+      ],
+      "isFeatured": true
+    }
+  ]
+}

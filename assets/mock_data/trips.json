@@ -1,0 +1,741 @@
+{
+  "_notice": "MOCK DATA - sample content for development only. Destinations are real places; trips, prices, schedules, hosts and ratings are invented. Hosts are fictional. Entry fees and travel times are approximate.",
+  "trips": [
+    {
+      "id": "angkor_sunrise",
+      "destinationId": "angkor_wat",
+      "title": "Angkor Wat Sunrise & Temple Trail",
+      "summary": "Watch the sunrise at Angkor Wat with a local guide, then continue to Bayon and Ta Prohm by tuk-tuk.",
+      "image": "angkor_wat.jpg",
+      "pricePerPerson": 45,
+      "currency": "USD",
+      "durationLabel": "1 day",
+      "durationDays": 1,
+      "departurePoint": "Hotel pick-up, Siem Reap",
+      "departureTime": "04:45",
+      "departureWeekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "maxGroupSize": 10,
+      "rating": 4.9,
+      "reviewCount": 412,
+      "host": {
+        "name": "Sokha",
+        "bio": "Siem Reap-born licensed temple guide with 9 years of experience."
+      },
+      "languages": [
+        "English",
+        "Khmer",
+        "French"
+      ],
+      "included": [
+        "Licensed English-speaking guide",
+        "Air-conditioned tuk-tuk or minivan",
+        "Breakfast box and drinking water",
+        "Hotel pick-up and drop-off"
+      ],
+      "notIncluded": [
+        "Angkor Pass",
+        "Lunch",
+        "Tips"
+      ],
+      "itinerary": [
+        {
+          "time": "04:45",
+          "title": "Hotel pick-up",
+          "detail": "Head to the ticket centre."
+        },
+        {
+          "time": "05:30",
+          "title": "Sunrise at Angkor Wat",
+          "detail": "Find a quiet spot by the north reflecting pond."
+        },
+        {
+          "time": "08:00",
+          "title": "Angkor Wat galleries",
+          "detail": "Guided walk through the bas-reliefs and upper terrace."
+        },
+        {
+          "time": "10:30",
+          "title": "Bayon & Angkor Thom",
+          "detail": "The famous face towers and royal terraces."
+        },
+        {
+          "time": "13:30",
+          "title": "Ta Prohm",
+          "detail": "The jungle temple, then return."
+        }
+      ],
+      "isPopular": true
+    },
+    {
+      "id": "angkor_3day",
+      "destinationId": "angkor_wat",
+      "title": "Angkor in Depth: 3-Day Temple Journey",
+      "summary": "Grand circuit, small circuit and the pink-sandstone Banteay Srei, with two nights in a family-run guesthouse.",
+      "image": "angkor_wat.jpg",
+      "pricePerPerson": 289,
+      "currency": "USD",
+      "durationLabel": "3 days · 2 nights",
+      "durationDays": 3,
+      "departurePoint": "Siem Reap town centre",
+      "departureTime": "08:00",
+      "departureWeekdays": [
+        1,
+        3,
+        5
+      ],
+      "maxGroupSize": 8,
+      "rating": 4.8,
+      "reviewCount": 156,
+      "host": {
+        "name": "Dara",
+        "bio": "Archaeology graduate and storyteller of Khmer history."
+      },
+      "languages": [
+        "English",
+        "Khmer"
+      ],
+      "included": [
+        "2 nights in a guesthouse (twin share)",
+        "Daily breakfast and 2 lunches",
+        "Private transport and guide"
+      ],
+      "notIncluded": [
+        "Angkor Pass (3-day)",
+        "Dinners",
+        "Travel insurance"
+      ],
+      "itinerary": [
+        {
+          "time": "Day 1",
+          "title": "Angkor Wat & Angkor Thom",
+          "detail": "Afternoon at Angkor Wat, sunset at Pre Rup."
+        },
+        {
+          "time": "Day 2",
+          "title": "Grand circuit & Banteay Srei",
+          "detail": "Preah Khan, Neak Poan and the “citadel of women”."
+        },
+        {
+          "time": "Day 3",
+          "title": "Sunrise & Ta Prohm",
+          "detail": "Sunrise at Angkor Wat, then Ta Prohm and Banteay Kdei."
+        }
+      ],
+      "isPopular": false
+    },
+    {
+      "id": "bayon_bike",
+      "destinationId": "bayon",
+      "title": "Angkor Thom by Bicycle",
+      "summary": "Pedal along shady jungle tracks and the city walls of Angkor Thom to reach the Bayon before the crowds.",
+      "image": "bayon.jpg",
+      "pricePerPerson": 32,
+      "currency": "USD",
+      "durationLabel": "Half day · 5 hrs",
+      "durationDays": 1,
+      "departurePoint": "Old Market, Siem Reap",
+      "departureTime": "07:00",
+      "departureWeekdays": [
+        2,
+        4,
+        6,
+        7
+      ],
+      "maxGroupSize": 12,
+      "rating": 4.7,
+      "reviewCount": 233,
+      "host": {
+        "name": "Vanna",
+        "bio": "Cycling guide who grew up in a village inside the Angkor park."
+      },
+      "languages": [
+        "English",
+        "Khmer"
+      ],
+      "included": [
+        "Quality bicycle and helmet",
+        "Guide",
+        "Water and fruit"
+      ],
+      "notIncluded": [
+        "Angkor Pass",
+        "Lunch"
+      ],
+      "itinerary": [
+        {
+          "time": "07:00",
+          "title": "Meet at Old Market",
+          "detail": "Bike fitting and safety."
+        },
+        {
+          "time": "08:00",
+          "title": "South Gate",
+          "detail": "Cross the causeway of giants."
+        },
+        {
+          "time": "08:30",
+          "title": "Bayon",
+          "detail": "Explore the face towers."
+        },
+        {
+          "time": "10:30",
+          "title": "Wall trail",
+          "detail": "Ride on top of the city walls."
+        }
+      ],
+      "isPopular": false
+    },
+    {
+      "id": "ta_prohm_photo",
+      "destinationId": "ta_prohm",
+      "title": "Jungle Temples Photo Walk",
+      "summary": "A small-group photography walk through Ta Prohm and Banteay Kdei with tips on light, composition and respectful shooting.",
+      "image": "ta_prohm.jpg",
+      "pricePerPerson": 38,
+      "currency": "USD",
+      "durationLabel": "Half day · 4 hrs",
+      "durationDays": 1,
+      "departurePoint": "Hotel pick-up, Siem Reap",
+      "departureTime": "06:30",
+      "departureWeekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "maxGroupSize": 6,
+      "rating": 4.8,
+      "reviewCount": 98,
+      "host": {
+        "name": "Rithy",
+        "bio": "Professional photographer documenting Cambodian heritage."
+      },
+      "languages": [
+        "English",
+        "Khmer"
+      ],
+      "included": [
+        "Photography guide",
+        "Tuk-tuk transport",
+        "Coffee stop"
+      ],
+      "notIncluded": [
+        "Angkor Pass",
+        "Camera equipment"
+      ],
+      "itinerary": [
+        {
+          "time": "06:30",
+          "title": "Pick-up",
+          "detail": "Short briefing on the way."
+        },
+        {
+          "time": "07:00",
+          "title": "Ta Prohm",
+          "detail": "Roots, doorways and soft light."
+        },
+        {
+          "time": "09:00",
+          "title": "Banteay Kdei",
+          "detail": "Quieter corridors and ponds."
+        }
+      ],
+      "isPopular": false
+    },
+    {
+      "id": "pp_heritage",
+      "destinationId": "phnom_penh",
+      "title": "Royal Palace & Heritage Walk",
+      "summary": "Discover the Royal Palace, Silver Pagoda, National Museum and Wat Phnom with a local historian.",
+      "image": "royal_palace.jpg",
+      "pricePerPerson": 35,
+      "currency": "USD",
+      "durationLabel": "1 day · 7 hrs",
+      "durationDays": 1,
+      "departurePoint": "Sisowath Quay, Phnom Penh",
+      "departureTime": "08:00",
+      "departureWeekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "maxGroupSize": 12,
+      "rating": 4.7,
+      "reviewCount": 287,
+      "host": {
+        "name": "Srey Neang",
+        "bio": "Phnom Penh local and history teacher."
+      },
+      "languages": [
+        "English",
+        "Khmer",
+        "Chinese"
+      ],
+      "included": [
+        "Local guide",
+        "Khmer lunch",
+        "Tuk-tuk between sites"
+      ],
+      "notIncluded": [
+        "Entrance tickets",
+        "Tips"
+      ],
+      "itinerary": [
+        {
+          "time": "08:00",
+          "title": "Royal Palace",
+          "detail": "Throne Hall and gardens."
+        },
+        {
+          "time": "09:30",
+          "title": "Silver Pagoda",
+          "detail": "Home of the Emerald Buddha."
+        },
+        {
+          "time": "11:00",
+          "title": "National Museum",
+          "detail": "Angkorian sculpture."
+        },
+        {
+          "time": "12:30",
+          "title": "Khmer lunch",
+          "detail": "Family-run restaurant."
+        },
+        {
+          "time": "14:30",
+          "title": "Wat Phnom",
+          "detail": "The hill that named the city."
+        }
+      ],
+      "isPopular": true
+    },
+    {
+      "id": "pp_food",
+      "destinationId": "phnom_penh",
+      "title": "Street Food Evening by Tuk-tuk",
+      "summary": "Taste num banh chok, grilled skewers and sweet desserts at local markets as the city lights up.",
+      "image": "royal_palace.jpg",
+      "pricePerPerson": 39,
+      "currency": "USD",
+      "durationLabel": "Evening · 4 hrs",
+      "durationDays": 1,
+      "departurePoint": "Hotel pick-up, Phnom Penh",
+      "departureTime": "17:30",
+      "departureWeekdays": [
+        2,
+        4,
+        5,
+        6
+      ],
+      "maxGroupSize": 8,
+      "rating": 4.9,
+      "reviewCount": 341,
+      "host": {
+        "name": "Bopha",
+        "bio": "Home cook and food blogger who loves sharing Khmer flavours."
+      },
+      "languages": [
+        "English",
+        "Khmer"
+      ],
+      "included": [
+        "10+ tastings",
+        "Drinks",
+        "Tuk-tuk transport"
+      ],
+      "notIncluded": [
+        "Hotel drop-off outside the city centre"
+      ],
+      "itinerary": [
+        {
+          "time": "17:30",
+          "title": "Pick-up",
+          "detail": "Ride to the first market."
+        },
+        {
+          "time": "18:00",
+          "title": "Market tastings",
+          "detail": "Noodles and skewers."
+        },
+        {
+          "time": "19:30",
+          "title": "Riverside",
+          "detail": "Desserts with a river view."
+        }
+      ],
+      "isPopular": true
+    },
+    {
+      "id": "koh_rong_escape",
+      "destinationId": "koh_rong",
+      "title": "Koh Rong Sanloem Island Escape",
+      "summary": "Bus and ferry from Phnom Penh, two nights by Saracen Bay, a snorkelling boat trip and a plankton night swim.",
+      "image": "koh_rong.jpg",
+      "pricePerPerson": 219,
+      "currency": "USD",
+      "durationLabel": "3 days · 2 nights",
+      "durationDays": 3,
+      "departurePoint": "Phnom Penh bus station",
+      "departureTime": "07:00",
+      "departureWeekdays": [
+        5,
+        6
+      ],
+      "maxGroupSize": 14,
+      "rating": 4.7,
+      "reviewCount": 188,
+      "host": {
+        "name": "Pisey",
+        "bio": "Island local and PADI-certified snorkel guide."
+      },
+      "languages": [
+        "English",
+        "Khmer"
+      ],
+      "included": [
+        "Return bus and ferry",
+        "2 nights beach bungalow (twin share)",
+        "Snorkelling trip with gear",
+        "Daily breakfast"
+      ],
+      "notIncluded": [
+        "Lunches and dinners",
+        "Travel insurance"
+      ],
+      "itinerary": [
+        {
+          "time": "Day 1",
+          "title": "To the island",
+          "detail": "Bus, ferry and a beach dinner."
+        },
+        {
+          "time": "Day 2",
+          "title": "Snorkel & explore",
+          "detail": "Reef stops, Lazy Beach."
+        },
+        {
+          "time": "Day 3",
+          "title": "Return",
+          "detail": "Morning swim, ferry back."
+        }
+      ],
+      "isPopular": true
+    },
+    {
+      "id": "kampot_pepper",
+      "destinationId": "kampot",
+      "title": "Pepper Farm & Riverside Sunset",
+      "summary": "Visit a family pepper farm, salt fields and a secret lake, then cruise the river at sunset.",
+      "image": "kampot.jpg",
+      "pricePerPerson": 55,
+      "currency": "USD",
+      "durationLabel": "1 day · 8 hrs",
+      "durationDays": 1,
+      "departurePoint": "Kampot old market",
+      "departureTime": "09:00",
+      "departureWeekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "maxGroupSize": 10,
+      "rating": 4.8,
+      "reviewCount": 164,
+      "host": {
+        "name": "Chanthy",
+        "bio": "Third-generation pepper farmer’s daughter."
+      },
+      "languages": [
+        "English",
+        "Khmer"
+      ],
+      "included": [
+        "Farm tour and tasting",
+        "Lunch",
+        "Sunset boat"
+      ],
+      "notIncluded": [
+        "Drinks on the boat"
+      ],
+      "itinerary": [
+        {
+          "time": "09:00",
+          "title": "Pepper farm",
+          "detail": "From vine to peppercorn."
+        },
+        {
+          "time": "12:00",
+          "title": "Lunch",
+          "detail": "Pepper crab or tofu option."
+        },
+        {
+          "time": "14:00",
+          "title": "Salt fields",
+          "detail": "Seasonal salt harvesting."
+        },
+        {
+          "time": "17:00",
+          "title": "Sunset cruise",
+          "detail": "Fireflies after dark."
+        }
+      ],
+      "isPopular": false
+    },
+    {
+      "id": "kep_crab",
+      "destinationId": "kep",
+      "title": "Crab Market & Rabbit Island Day",
+      "summary": "Choose crab at the market, cook it with green pepper, and spend the afternoon on Koh Tonsay.",
+      "image": "kep.jpg",
+      "pricePerPerson": 49,
+      "currency": "USD",
+      "durationLabel": "1 day · 7 hrs",
+      "durationDays": 1,
+      "departurePoint": "Kep crab market",
+      "departureTime": "09:30",
+      "departureWeekdays": [
+        3,
+        6,
+        7
+      ],
+      "maxGroupSize": 10,
+      "rating": 4.6,
+      "reviewCount": 92,
+      "host": {
+        "name": "Rotha",
+        "bio": "Fisherman’s son and friendly boat captain."
+      },
+      "languages": [
+        "English",
+        "Khmer"
+      ],
+      "included": [
+        "Crab lunch",
+        "Return boat to Koh Tonsay",
+        "Guide"
+      ],
+      "notIncluded": [
+        "Hotel transfers"
+      ],
+      "itinerary": [
+        {
+          "time": "09:30",
+          "title": "Crab market",
+          "detail": "Meet the crab sellers."
+        },
+        {
+          "time": "11:00",
+          "title": "Boat to Koh Tonsay",
+          "detail": "About 20 minutes."
+        },
+        {
+          "time": "12:00",
+          "title": "Beach lunch",
+          "detail": "Fresh crab with green pepper."
+        }
+      ],
+      "isPopular": false
+    },
+    {
+      "id": "tonle_sap_boat",
+      "destinationId": "tonle_sap",
+      "title": "Floating Village by Boat",
+      "summary": "A community-run boat trip through stilted houses and flooded forest, ending with sunset on the lake.",
+      "image": "tonle_sap.jpg",
+      "pricePerPerson": 40,
+      "currency": "USD",
+      "durationLabel": "Half day · 5 hrs",
+      "durationDays": 1,
+      "departurePoint": "Hotel pick-up, Siem Reap",
+      "departureTime": "13:30",
+      "departureWeekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "maxGroupSize": 10,
+      "rating": 4.6,
+      "reviewCount": 276,
+      "host": {
+        "name": "Kosal",
+        "bio": "Raised in Kampong Phluk; part of the community boat co-op."
+      },
+      "languages": [
+        "English",
+        "Khmer"
+      ],
+      "included": [
+        "Community boat ticket",
+        "Guide",
+        "Transport",
+        "Water"
+      ],
+      "notIncluded": [
+        "Optional canoe ride",
+        "Tips"
+      ],
+      "itinerary": [
+        {
+          "time": "13:30",
+          "title": "Pick-up",
+          "detail": "Drive through the countryside."
+        },
+        {
+          "time": "14:30",
+          "title": "Stilted village",
+          "detail": "Boat ride and village walk."
+        },
+        {
+          "time": "16:00",
+          "title": "Flooded forest",
+          "detail": "Optional small canoe."
+        },
+        {
+          "time": "17:30",
+          "title": "Sunset on the lake",
+          "detail": "Then return to town."
+        }
+      ],
+      "isPopular": true
+    },
+    {
+      "id": "battambang_countryside",
+      "destinationId": "battambang",
+      "title": "Countryside & Bamboo Train",
+      "summary": "Ride the bamboo train, see rice paper and fish-paste makers, and watch millions of bats leave Phnom Sampov at dusk.",
+      "image": "battambang.jpg",
+      "pricePerPerson": 42,
+      "currency": "USD",
+      "durationLabel": "1 day · 9 hrs",
+      "durationDays": 1,
+      "departurePoint": "Battambang central market",
+      "departureTime": "08:30",
+      "departureWeekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "maxGroupSize": 8,
+      "rating": 4.7,
+      "reviewCount": 143,
+      "host": {
+        "name": "Narin",
+        "bio": "Tuk-tuk guide and amateur historian of Battambang."
+      },
+      "languages": [
+        "English",
+        "Khmer",
+        "Thai"
+      ],
+      "included": [
+        "Tuk-tuk and guide",
+        "Bamboo train ticket",
+        "Lunch"
+      ],
+      "notIncluded": [
+        "Temple entrance fees"
+      ],
+      "itinerary": [
+        {
+          "time": "08:30",
+          "title": "Village crafts",
+          "detail": "Rice paper and rice wine."
+        },
+        {
+          "time": "11:00",
+          "title": "Bamboo train",
+          "detail": "A breezy ride near Banan."
+        },
+        {
+          "time": "13:00",
+          "title": "Wat Banan",
+          "detail": "Hilltop temple climb."
+        },
+        {
+          "time": "17:30",
+          "title": "Bat cave",
+          "detail": "Dusk at Phnom Sampov."
+        }
+      ],
+      "isPopular": false
+    },
+    {
+      "id": "mondulkiri_trek",
+      "destinationId": "mondulkiri",
+      "title": "Waterfalls & Forest Trek",
+      "summary": "Two days in the hills: Bousra Waterfall, a forest trek with a Bunong guide and a night in a local eco-lodge.",
+      "image": "mondulkiri.jpg",
+      "pricePerPerson": 165,
+      "currency": "USD",
+      "durationLabel": "2 days · 1 night",
+      "durationDays": 2,
+      "departurePoint": "Sen Monorom town",
+      "departureTime": "08:00",
+      "departureWeekdays": [
+        6
+      ],
+      "maxGroupSize": 8,
+      "rating": 4.8,
+      "reviewCount": 74,
+      "host": {
+        "name": "Phirun",
+        "bio": "Bunong guide who leads treks through his family’s forest."
+      },
+      "languages": [
+        "English",
+        "Khmer",
+        "Bunong"
+      ],
+      "included": [
+        "1 night eco-lodge",
+        "All meals",
+        "Guide",
+        "Transport"
+      ],
+      "notIncluded": [
+        "Transport to Sen Monorom",
+        "Travel insurance"
+      ],
+      "itinerary": [
+        {
+          "time": "Day 1",
+          "title": "Bousra Waterfall",
+          "detail": "Swim, picnic, village."
+        },
+        {
+          "time": "Day 2",
+          "title": "Forest trek",
+          "detail": "Sunrise viewpoint and trek."
+        }
+      ],
+      "isPopular": false
+    }
+  ]
+}
