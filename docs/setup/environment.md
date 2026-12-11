@@ -1,20 +1,27 @@
 # Development environment
 
-## Supported setup on this Windows machine: WSL (Ubuntu)
+## Current machine (validated 2026-12-10)
 
-Flutter on Windows is blocked here by **Smart App Control**, which refuses
-to run `dartvm.exe`. Turning Smart App Control off is a one-way change in
-Windows 11, so instead the toolchain runs inside WSL Ubuntu, and the project
-stays on the Windows drive.
+Use the WSL2 toolchain for Android and Linux desktop development. Windows
+Flutter is available for Chrome; Windows desktop builds need the missing Visual
+Studio C++ components. Its Android SDK and JDK are not configured. Do not
+switch Windows and WSL Flutter commands back and forth in the same checkout:
+both write to `.dart_tool/`, `build/` and the lockfile.
 
-| Tool | Location (WSL) | Version |
-|---|---|---|
-| Flutter / Dart | `~/flutter` | 3.50.2 / 3.14.2 |
-| JDK (Temurin) | `~/sdk/jdk-21` | 21 |
-| Android SDK | `~/Android/Sdk` | platform 36, build-tools, platform-tools, NDK 28.2 |
+| Environment | Installed toolchain and status |
+|---|---|
+| Windows 11 | Flutter 3.44.8 / Dart 3.12.2; Chrome, Edge and Windows devices found. Android SDK and Java are not configured. Visual Studio is installed but lacks the C++ desktop workload components. |
+| WSL2 Ubuntu 24.04 | Flutter 3.50.2 / Dart 3.14.2 at `~/flutter`; JDK Temurin 21 at `~/sdk/jdk-21`; Android SDK 36 at `~/Android/Sdk`. Android and Linux toolchains pass `flutter doctor`. |
+| WSL devices | Linux desktop found. No Android AVD is currently registered; Chrome is not installed inside WSL. `/dev/kvm` is not writable by the current user. |
 
-> Use the **Linux** Flutter SDK in WSL. Running the Windows SDK from WSL
-> fails with `$'\r': command not found` (CRLF line endings).
+The interactive Ubuntu shell already puts `~/flutter/bin` first on `PATH`.
+Check with `type -a flutter`; the first result should be
+`/home/ubuntu/flutter/bin/flutter`, not a path under `/mnt/c`. Non-interactive
+WSL commands do not always source `.bashrc`, so run setup and daily commands
+from the Ubuntu terminal.
+
+At the audit, WSL had 7.6 GiB RAM and the Windows C: drive had about 48 GB free.
+The optional Android emulator and system image require about 2 GB more storage.
 
 ### Install / repair (idempotent, no sudo)
 
@@ -28,7 +35,14 @@ flutter doctor -v
 
 ### Emulator inside WSL (one-time, needs your password)
 
-The emulator needs hardware acceleration via `/dev/kvm`:
+No AVD is currently installed. Install the emulator and create the `pixel_8`
+AVD with:
+
+```bash
+bash scripts/setup_wsl_android.sh --emulator
+```
+
+Hardware acceleration requires `/dev/kvm`:
 
 ```bash
 sudo usermod -aG kvm $USER
@@ -64,9 +78,12 @@ done on Windows or WSL. The `ios/` project is included and kept up to date.
 On a Mac: `flutter build ios --simulator` or open `ios/Runner.xcworkspace`.
 CI can also build iOS on a `macos-latest` GitHub Actions runner.
 
-## Not installed (not needed for Android)
+## Other platform notes
 
-- Chrome (web target) and clang/CMake/ninja (Linux desktop target): shown
-  as ✗ in `flutter doctor`, safe to ignore.
+- WSL cannot automatically discover Windows Chrome. Use Windows Flutter from
+  PowerShell for the Chrome target, or install a Linux browser in WSL.
+- If Linux desktop builds try to install to `/usr/local`, the cached CMake
+  install prefix is stale. Run `flutter clean` and then `flutter run -d linux`;
+  do not use `sudo flutter run`.
 - GitHub CLI: install on Windows with `winget install GitHub.cli`, then
   `gh auth login` (interactive; you sign in yourself).

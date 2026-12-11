@@ -33,49 +33,49 @@ cards, ratings and steppers.
 
 ## Tech stack
 
-- **Flutter 3.44 / Dart 3.12** (stable). Works with Dart ≥ 3.8.
-- **Material 3**, theme generated from one seed colour.
-- State: Flutter's own `ChangeNotifier` + `ListenableBuilder`, no state
-  management package.
-- One runtime plugin: **`shared_preferences`**, for local data.
-- No code generation and no network calls. All photos are bundled.
+- **Flutter 3.44+ / Dart 3.12+** (stable; see the environment guide for the
+  installed Windows and WSL toolchains).
+- **Material 3** with shared color, typography, spacing and radius tokens.
+- **Riverpod** for state and dependency injection; **GoRouter** for navigation.
+- **Dio** with HTTPS-only configuration for future API integration; the current
+  prototype makes no network requests.
+- **Flutter Secure Storage** for personal booking/profile data and
+  **Shared Preferences** for non-sensitive settings and favourites.
+- English and Khmer localization using generated ARB support.
 
 ## Project structure
 
 ```
 lib/
-├── main.dart                     # Entry point: storage + dependencies
-├── app/
-│   ├── app.dart                  # MaterialApp, light/dark themes
-│   ├── app_scope.dart            # Dependency wiring (swap mock -> API here)
-│   ├── app_navigation.dart       # Bottom-tab state, Home -> Explore intents
-│   └── routes.dart               # All screen-to-screen navigation
-├── core/                         # App-agnostic building blocks
-│   ├── theme/app_theme.dart      # Colours, spacing, radii, component themes
-│   ├── storage/                  # KeyValueStore interface + implementations
-│   ├── utils/                    # Formatters, form validators
-│   └── widgets/                  # Image, state views, shared UI pieces
-├── data/                         # Pure Dart (no Flutter imports)
-│   ├── models/                   # Destination, Trip, Booking, UserProfile
-│   ├── mock/mock_catalog.dart    # ⚠ Clearly labelled SAMPLE data
-│   ├── repositories/             # Interfaces + mock/local implementations
-│   └── photo_credits.dart
-├── state/                        # ChangeNotifier controllers
-│   ├── catalog_controller.dart   # Destinations & trips, search, cache
-│   ├── bookings_controller.dart  # Demo bookings
-│   └── profile_controller.dart   # Profile, favourites, theme
-└── features/                     # Screens, grouped by feature
-    ├── shell/  home/  explore/  trips/  booking/  bookings/  profile/
-    └── shared/                   # Domain widgets: cards, favourite button…
+├── main.dart
+├── app/                          # Bootstrap, configuration, router, theme
+├── core/                         # Errors, logging, network, security, storage
+├── features/
+│   ├── booking_flow/
+│   ├── bookings/
+│   ├── destinations/
+│   ├── explore/
+│   ├── favorites/
+│   ├── home/
+│   ├── profile/
+│   ├── settings/
+│   ├── shell/
+│   └── trips/                    # Features separate data/domain/presentation
+├── l10n/                         # English/Khmer ARB and generated localizations
+└── shared/                       # Cross-feature models, providers and widgets
 test/
-├── unit/                         # Formatters, validators, models, repositories, controllers
-├── features/booking_flow_test.dart   # Booking form -> review -> confirmation
-└── widget_test.dart              # App launch, tab navigation, error/retry, dark mode
-assets/images/destinations/       # 10 licensed photos (see CREDITS.md)
+├── core/
+├── features/
+└── widget_test.dart
+docs/
+├── architecture/
+├── development/
+└── setup/
 ```
 
-**Layers.** UI → controllers → repository *interfaces* → implementations.
-Screens never touch storage or mock data directly.
+**Layers.** Presentation depends on domain contracts; data implements those
+contracts. Providers wire implementations into the UI. See
+[`docs/architecture/README.md`](docs/architecture/README.md).
 
 ---
 
@@ -83,35 +83,33 @@ Screens never touch storage or mock data directly.
 
 ### 1. Prerequisites
 
-- Flutter SDK (stable, 3.32 or newer). Check with `flutter --version`.
-- For Android: Android Studio with an emulator, or a device with USB debugging.
+- Flutter 3.44+ and Dart 3.12+.
+- For Android development on this Windows machine, use the configured Ubuntu
+  WSL2 toolchain described in [`docs/setup/environment.md`](docs/setup/environment.md).
 - For iOS: a Mac with Xcode.
-- Run `flutter doctor` and resolve any issues.
 
-### 2. Generate the Android/iOS platform folders (first time only)
+The native platform folders are already in the repository; do not run
+`flutter create` over this project. Use either Windows or WSL for a checkout at
+a time because both environments share generated `.dart_tool` and `build`
+files.
 
-This repository contains the app source, assets and tests. Generate the
-native shells once with `flutter create`. It **does not overwrite existing
-files** such as `lib/`, `pubspec.yaml`, `README.md` or `test/widget_test.dart`.
+### 2. Install dependencies and run
 
+In the Ubuntu WSL terminal:
 ```bash
-flutter create . --project-name cambodia_trip_booking --org com.rupp.cambodiatrip --platforms=android,ios
-```
-
-Optional: change the name shown under the app icon to "Cambodia Trip":
-
-- Android: `android/app/src/main/AndroidManifest.xml` → `android:label="Cambodia Trip"`
-- iOS: `ios/Runner/Info.plist` → `CFBundleDisplayName` = `Cambodia Trip`
-
-### 3. Install dependencies and run
-
-```bash
+cd /mnt/c/Users/Sokheng/OneDrive/Desktop/CambodiaTrip-BookingApp/Cambodia-Trip-Booking-App
 flutter pub get
-flutter devices          # list emulators/devices
-flutter run              # or: flutter run -d <device-id>
+bash scripts/verify.sh
+flutter devices
+flutter run -d linux --dart-define-from-file=env/dev.json
 ```
 
-Build a release APK with `flutter build apk --release`. The output is in
+After an Android emulator or device is configured, run with its device id:
+`flutter run -d <device-id> --dart-define-from-file=env/dev.json`.
+`flutter run -d chrome` is for a terminal where Chrome is installed and
+discoverable; WSL does not automatically detect Windows Chrome.
+
+Build a debug APK with `flutter build apk --debug`; the output is in
 `build/app/outputs/flutter-apk/`.
 
 ---
@@ -119,22 +117,17 @@ Build a release APK with `flutter build apk --release`. The output is in
 ## Testing & verification
 
 ```bash
-flutter analyze                          # static analysis (strict lints)
-dart format --set-exit-if-changed lib test
-flutter test                             # all unit + widget tests
-flutter test test/unit                   # unit tests only
+bash scripts/verify.sh                   # localization, formatting, analysis, tests
+bash scripts/verify.sh --build           # + debug APK
 ```
 
 What the tests cover:
 
-- **Unit:** currency/date formatting, input validation, departure-date
-  generation (including month and year boundaries), price calculation,
-  booking JSON round-trip, upcoming/past/cancelled classification, mock-data
-  integrity, booking persistence/cancel/corrupt-data handling, catalogue
-  search and error recovery, favourites and theme persistence.
-- **Widget:** app launch, all four tabs, error state with **Try again**, dark
-  mode switch, booking validation messages, traveller limits and live total,
-  and a full booking from form to confirmation.
+- **Core:** app configuration, logging/redaction, errors, networking, secure
+  storage and validation.
+- **Features:** catalog data, search, booking validation and persistence,
+  favourites, settings and provider state.
+- **Widget:** app launch and the booking flow.
 
 CI: `.github/workflows/flutter_ci.yml` runs formatting, analysis and tests on
 every push and pull request to `main`.
@@ -164,7 +157,7 @@ every push and pull request to `main`.
 
 1. Implement `CatalogRepository` (e.g. `ApiCatalogRepository` using REST)
    and `BookingRepository` (POST bookings and return the server's reference).
-2. Pass them into `AppDependencies.create(...)` in `lib/main.dart`.
+2. Wire the implementations through the existing Riverpod providers.
 3. Add authentication, and store tokens with platform secure storage, not
    `shared_preferences`.
 4. Use a certified payment provider. The app has no payment code.
@@ -187,8 +180,8 @@ interfaces.
 - Trips, prices, hosts, ratings and schedules are sample data. Entry fees and
   travel times are approximate.
 - No user accounts, real reservations, payments or notifications.
-- English UI only; Khmer appears in destination names and greetings. Full
-  Khmer localisation is a natural next step (`flutter_localizations` + ARB files).
+- English and Khmer UI translations are provided; additional languages can be
+  added with ARB files.
 - Destination photos: one per destination (no galleries yet).
 
 ## Credits

@@ -27,7 +27,21 @@ AVD_NAME="pixel_8"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-command -v flutter >/dev/null || { echo "Flutter not found on PATH"; exit 1; }
+FLUTTER_BIN="$HOME/flutter/bin/flutter"
+if [[ ! -x "$FLUTTER_BIN" ]]; then
+  FLUTTER_BIN="$(command -v flutter || true)"
+fi
+if [[ -z "$FLUTTER_BIN" ]]; then
+  echo "Linux Flutter not found. Install it under ~/flutter or add it to PATH."
+  exit 1
+fi
+case "$FLUTTER_BIN" in
+  /mnt/*)
+    echo "Flutter resolved to a Windows-mounted SDK. Use the Linux SDK in WSL."
+    exit 1
+    ;;
+esac
+export PATH="$(dirname "$FLUTTER_BIN"):$PATH"
 
 echo "=== JDK 21 (Eclipse Temurin)"
 if [[ ! -x "$JDK_DIR/bin/java" ]]; then
@@ -51,7 +65,7 @@ fi
 
 export JAVA_HOME="$JDK_DIR"
 export ANDROID_HOME="$SDK_DIR"
-export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+export PATH="$HOME/flutter/bin:$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 
 echo "=== Android SDK licences and packages"
 yes | sdkmanager --licenses >/dev/null 2>&1 || true
@@ -79,11 +93,11 @@ if ! grep -qF "$MARK" "$HOME/.bashrc"; then
 export JAVA_HOME="$HOME/sdk/jdk-21"
 export ANDROID_HOME="$HOME/Android/Sdk"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
-export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+export PATH="$HOME/flutter/bin:$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 # <<< cambodia-trip android toolchain <<<
 EOF
 fi
 
-flutter config --android-sdk "$SDK_DIR" --jdk-dir "$JDK_DIR" >/dev/null
-yes | flutter doctor --android-licenses >/dev/null 2>&1 || true
+"$FLUTTER_BIN" config --android-sdk "$SDK_DIR" --jdk-dir "$JDK_DIR" >/dev/null
+yes | "$FLUTTER_BIN" doctor --android-licenses >/dev/null 2>&1 || true
 echo "=== Done. Open a new terminal (or: source ~/.bashrc) and run: flutter doctor"
