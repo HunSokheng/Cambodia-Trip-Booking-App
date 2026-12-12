@@ -17,11 +17,11 @@ UI/UX project at the **Royal University of Phnom Penh**, following the
 
 | Area | What you can do |
 |---|---|
-| **Home** | Greeting with your name, search bar, category shortcuts, featured-destinations carousel, "Travel with locals" highlight, popular trips, recommended destinations, pull-to-refresh |
+| **Home** | TripLocal header, Cambodia discovery title, search bar, category shortcuts, horizontal popular-destination rail, top experiences, "Travel with locals" highlight, pull-to-refresh |
 | **Explore** | Search by name, Khmer name, province or keyword; switch between *Destinations* and *Trips*; filter by category (Temples, Beaches, Nature, City, Culture); responsive grid; empty state with "Clear filters" |
 | **Destination details** | Hero photo, Khmer name, rating, description, travel information (best time, suggested stay, getting there, entry), highlights, local tips, trips available there, save to favourites |
 | **Trip details** | Price, duration, departure days/time/point, group size, languages, local host profile, itinerary timeline, what's included and not included |
-| **Booking** | 2-step flow. **Step 1:** pick a departure date (only the trip's departure days can be chosen), set travellers (1 to the group maximum), enter validated contact details, add special requests. **Step 2:** review details and price breakdown, acknowledge the demo, confirm. Then a confirmation screen with a reference |
+| **Booking** | 3-step demo flow. **Step 1:** pick a departure date (only the trip's departure days can be chosen), set travellers (1 to the group maximum), enter validated contact details, add special requests. **Step 2:** review details and price breakdown, acknowledge the demo. **Step 3:** select a demo payment method and confirm. No payment is processed; the local confirmation includes a reference |
 | **My Bookings** | Upcoming / Past / Cancelled tabs with counts, booking details, cancel with confirmation, empty states |
 | **Profile** | Edit personal details (used to pre-fill bookings), stats, next trip, saved destinations, light/dark/system theme, about & photo credits, reset app data |
 
@@ -141,13 +141,13 @@ every push and pull request to `main`.
 
 ### Manual checklist (emulator or device)
 
-1. **Home** loads with a short spinner, then shows a carousel. Swipe it, tap a
-   card, and the photo animates into the details screen.
+1. **Home** loads with a short spinner, then shows the popular-destination
+   rail. Swipe it, tap a card, and the photo animates into the details screen.
 2. Search "beach" on Home. It opens **Explore** with results. Try the category
    chips and the Destinations/Trips toggle. Search "zzz" to see the empty state.
 3. Open a trip and choose **Book now**. Tap **Review booking** with empty
    fields and check the error messages. Then fill in valid details, review,
-   tick the acknowledgement, and confirm.
+   acknowledge the demo, select a demo payment method, and confirm.
 4. **My Bookings** shows the booking under *Upcoming*. Open it, cancel it, and
    check that it moves to *Cancelled*.
 5. **Profile:** edit details, switch Light/Dark, open *About & photo credits*,

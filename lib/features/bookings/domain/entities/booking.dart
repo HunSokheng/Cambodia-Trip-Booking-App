@@ -6,6 +6,9 @@ enum BookingStatus {
   cancelled,
 }
 
+/// Payment choices shown by the prototype checkout. None processes a charge.
+enum DemoPaymentMethod { card, abaPay, wingPay, cashOnPickup }
+
 /// Contact details of the lead traveller.
 @immutable
 class TravellerContact {
@@ -43,6 +46,7 @@ class BookingRequest {
     required this.unitPrice,
     required this.contact,
     this.specialRequests = '',
+    this.paymentMethod,
   });
 
   final String tripId;
@@ -54,8 +58,41 @@ class BookingRequest {
   final int unitPrice;
   final TravellerContact contact;
   final String specialRequests;
+  final DemoPaymentMethod? paymentMethod;
 
   PriceBreakdown get price => PriceBreakdown(unitPrice, travellers);
+
+  BookingRequest copyWith({DemoPaymentMethod? paymentMethod}) => BookingRequest(
+    tripId: tripId,
+    departureDate: departureDate,
+    travellers: travellers,
+    unitPrice: unitPrice,
+    contact: contact,
+    specialRequests: specialRequests,
+    paymentMethod: paymentMethod ?? this.paymentMethod,
+  );
+
+  Map<String, Object?> toJson() => {
+    'tripId': tripId,
+    'departureDate': departureDate.toIso8601String(),
+    'travellers': travellers,
+    'unitPrice': unitPrice,
+    'contact': contact.toJson(),
+    'specialRequests': specialRequests,
+    'paymentMethod': paymentMethod?.name,
+  };
+
+  factory BookingRequest.fromJson(Map<String, Object?> json) => BookingRequest(
+    tripId: json['tripId']! as String,
+    departureDate: DateTime.parse(json['departureDate']! as String),
+    travellers: (json['travellers']! as num).toInt(),
+    unitPrice: (json['unitPrice']! as num).toInt(),
+    contact: TravellerContact.fromJson(
+      (json['contact']! as Map).cast<String, Object?>(),
+    ),
+    specialRequests: json['specialRequests'] as String? ?? '',
+    paymentMethod: DemoPaymentMethod.values.asNameMap()[json['paymentMethod']],
+  );
 }
 
 /// Price calculation shared by the booking form, review and details screens.
@@ -108,6 +145,7 @@ class Booking {
           email == other.email &&
           phone == other.phone &&
           specialRequests == other.specialRequests &&
+          request.paymentMethod == other.request.paymentMethod &&
           createdAt == other.createdAt &&
           status == other.status;
 
@@ -123,6 +161,7 @@ class Booking {
     email,
     phone,
     specialRequests,
+    request.paymentMethod,
     createdAt,
     status,
   );
@@ -157,12 +196,7 @@ class Booking {
     'reference': reference,
     'createdAt': createdAt.toIso8601String(),
     'status': status.name,
-    'tripId': request.tripId,
-    'departureDate': request.departureDate.toIso8601String(),
-    'travellers': request.travellers,
-    'unitPrice': request.unitPrice,
-    'contact': request.contact.toJson(),
-    'specialRequests': request.specialRequests,
+    ...request.toJson(),
   };
 
   factory Booking.fromJson(Map<String, Object?> json) => Booking(
@@ -172,15 +206,6 @@ class Booking {
     status:
         BookingStatus.values.asNameMap()[json['status']] ??
         BookingStatus.confirmed,
-    request: BookingRequest(
-      tripId: json['tripId']! as String,
-      departureDate: DateTime.parse(json['departureDate']! as String),
-      travellers: (json['travellers']! as num).toInt(),
-      unitPrice: (json['unitPrice']! as num).toInt(),
-      contact: TravellerContact.fromJson(
-        (json['contact']! as Map).cast<String, Object?>(),
-      ),
-      specialRequests: json['specialRequests'] as String? ?? '',
-    ),
+    request: BookingRequest.fromJson(json),
   );
 }

@@ -132,16 +132,19 @@ class AppLocalizationsKm extends AppLocalizations {
   }
 
   @override
-  String get homeTitle => 'តើទៅណាបន្ទាប់នៅកម្ពុជា?';
+  String get homeTitle => 'រុករកប្រទេសកម្ពុជា';
+
+  @override
+  String get homeSubtitle => 'តើអ្នកចង់ទៅណាបន្ទាប់?';
 
   @override
   String get homeSearchHint => 'ស្វែងរកប្រាសាទ ឆ្នេរ ដំណើរកម្សាន្ត…';
 
   @override
-  String get homeFeatured => 'គោលដៅពិសេស';
+  String get homeFeatured => 'គោលដៅពេញនិយម';
 
   @override
-  String get homePopularTrips => 'ដំណើរកម្សាន្តពេញនិយម';
+  String get homePopularTrips => 'បទពិសោធន៍ពេញនិយម';
 
   @override
   String get homeRecommended => 'ណែនាំសម្រាប់អ្នក';
@@ -469,6 +472,37 @@ class AppLocalizationsKm extends AppLocalizations {
   @override
   String get demoAcknowledge =>
       'ខ្ញុំយល់ថានេះជាការកក់សាកល្បង មិនមែនជាការកក់ពិតប្រាកដទេ';
+
+  @override
+  String get continueToPayment => 'ជ្រើសរើសវិធីបង់ប្រាក់';
+
+  @override
+  String get paymentTitle => 'ការទូទាត់សាកល្បង';
+
+  @override
+  String get paymentMethod => 'វិធីបង់ប្រាក់';
+
+  @override
+  String get paymentIntro => 'ជ្រើសរើសវិធីមួយដើម្បីបញ្ចប់ការកក់សាកល្បងនេះ។';
+
+  @override
+  String get paymentDemoNotice =>
+      'ការទូទាត់សាកល្បងប៉ុណ្ណោះ។ មិនមានការទូទាត់ប្រាក់ ឬការប្រមូលព័ត៌មានកាត និងធនាគារទេ។';
+
+  @override
+  String get demoOnlyLabel => 'សាកល្បងប៉ុណ្ណោះ · មិនគិតប្រាក់';
+
+  @override
+  String get paymentCard => 'កាតឥណទាន ឬឥណពន្ធ';
+
+  @override
+  String get paymentAbaPay => 'ABA Pay';
+
+  @override
+  String get paymentWingPay => 'Wing Pay';
+
+  @override
+  String get paymentCashPickup => 'សាច់ប្រាក់ពេលមកទទួល';
 
   @override
   String get confirmDemoBooking => 'បញ្ជាក់ការកក់សាកល្បង';

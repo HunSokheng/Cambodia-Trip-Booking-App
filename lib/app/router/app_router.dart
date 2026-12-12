@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/booking_flow/presentation/booking_confirmation_screen.dart';
 import '../../features/booking_flow/presentation/booking_form_screen.dart';
+import '../../features/booking_flow/presentation/booking_payment_screen.dart';
 import '../../features/booking_flow/presentation/booking_review_screen.dart';
 import '../../features/bookings/presentation/booking_details_screen.dart';
 import '../../features/bookings/presentation/my_bookings_screen.dart';
@@ -29,6 +30,7 @@ abstract final class AppRoutes {
   static String trip(String id) => '/trip/$id';
   static String book(String tripId) => '/trip/$tripId/book';
   static String review(String tripId) => '/trip/$tripId/book/review';
+  static String payment(String tripId) => '/trip/$tripId/book/payment';
   static String confirmation(String bookingId) =>
       '/booking/confirmation/$bookingId';
   static String booking(String id) => '/bookings/$id';
@@ -117,6 +119,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: 'review',
                 builder: (_, s) =>
                     BookingReviewScreen(tripId: s.pathParameters['id']!),
+              ),
+              GoRoute(
+                path: 'payment',
+                builder: (_, s) =>
+                    BookingPaymentScreen(tripId: s.pathParameters['id']!),
               ),
             ],
           ),

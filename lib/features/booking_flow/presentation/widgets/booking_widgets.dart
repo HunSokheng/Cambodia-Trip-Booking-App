@@ -158,6 +158,17 @@ class BookingDetailsCard extends StatelessWidget {
                   '${request.contact.fullName}\n${request.contact.email}\n'
                   '${request.contact.phone}',
             ),
+            if (request.paymentMethod case final method?)
+              InfoRow(
+                icon: Icons.payment_outlined,
+                label: l10n.paymentMethod,
+                value: switch (method) {
+                  DemoPaymentMethod.card => l10n.paymentCard,
+                  DemoPaymentMethod.abaPay => l10n.paymentAbaPay,
+                  DemoPaymentMethod.wingPay => l10n.paymentWingPay,
+                  DemoPaymentMethod.cashOnPickup => l10n.paymentCashPickup,
+                },
+              ),
             if (request.specialRequests.isNotEmpty)
               InfoRow(
                 icon: Icons.notes_outlined,

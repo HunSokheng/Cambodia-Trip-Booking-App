@@ -58,7 +58,8 @@ class _HomeContent extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final popular = catalog.popularTrips.take(4).toList();
+    final destinations = catalog.recommended;
+    final popular = catalog.popularTrips.take(3).toList();
     return CustomScrollView(
       slivers: [
         const SliverToBoxAdapter(child: _Header()),
@@ -90,8 +91,9 @@ class _HomeContent extends ConsumerWidget {
             onAction: () => openExplore(context, ref),
           ),
         ),
-        SliverToBoxAdapter(child: _FeaturedCarousel(catalog: catalog)),
-        const SliverToBoxAdapter(child: _LocalHostsBanner()),
+        SliverToBoxAdapter(
+          child: _PopularDestinationsRow(destinations: destinations),
+        ),
         SliverToBoxAdapter(
           child: SectionHeader(
             title: l10n.homePopularTrips,
@@ -111,8 +113,7 @@ class _HomeContent extends ConsumerWidget {
             ),
           ),
         ),
-        SliverToBoxAdapter(child: SectionHeader(title: l10n.homeRecommended)),
-        SliverToBoxAdapter(child: _RecommendedRow(catalog: catalog)),
+        const SliverToBoxAdapter(child: _LocalHostsBanner()),
         const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xxl)),
       ],
     );
@@ -130,51 +131,56 @@ class _Header extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.page,
-        AppSpacing.lg,
+        AppSpacing.xl,
         AppSpacing.page,
-        AppSpacing.lg,
+        AppSpacing.md,
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.homeGreeting(
-                    fullName.isEmpty ? l10n.travellerDefaultName : fullName,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    l10n.homeTitle,
-                    style: theme.textTheme.headlineMedium,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Tooltip(
-            message: l10n.openProfile,
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: () => context.go(AppRoutes.profile),
-              child: CircleAvatar(
-                radius: 24,
-                backgroundColor: theme.colorScheme.primaryContainer,
-                foregroundColor: theme.colorScheme.onPrimaryContainer,
-                child: fullName.isEmpty
-                    ? const Icon(Icons.person_outline)
-                    : Text(_initials(fullName)),
+          Row(
+            children: [
+              Icon(
+                Icons.location_on_rounded,
+                color: theme.colorScheme.primary,
+                size: 27,
               ),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                'TripLocal',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              Tooltip(
+                message: l10n.openProfile,
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => context.go(AppRoutes.profile),
+                  child: CircleAvatar(
+                    radius: 22,
+                    backgroundColor: theme.colorScheme.primaryContainer,
+                    foregroundColor: theme.colorScheme.onPrimaryContainer,
+                    child: fullName.isEmpty
+                        ? const Icon(Icons.person_outline)
+                        : Text(_initials(fullName)),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Semantics(
+            header: true,
+            child: Text(l10n.homeTitle, style: theme.textTheme.headlineMedium),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            l10n.homeSubtitle,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
         ],
@@ -209,6 +215,7 @@ class _HomeSearchFieldState extends State<_HomeSearchField> {
   void _submit() {
     widget.onSubmitted(_controller.text.trim());
     _controller.clear();
+    setState(() {});
     FocusScope.of(context).unfocus();
   }
 
@@ -217,15 +224,25 @@ class _HomeSearchFieldState extends State<_HomeSearchField> {
     return TextField(
       controller: _controller,
       textInputAction: TextInputAction.search,
+      onChanged: (_) => setState(() {}),
       onSubmitted: (_) => _submit(),
       decoration: InputDecoration(
         hintText: context.l10n.homeSearchHint,
         prefixIcon: const Icon(Icons.search),
-        suffixIcon: IconButton(
-          tooltip: context.l10n.search,
-          icon: const Icon(Icons.arrow_forward),
-          onPressed: _submit,
-        ),
+        suffixIcon: _controller.text.isEmpty
+            ? IconButton(
+                tooltip: context.l10n.search,
+                icon: const Icon(Icons.arrow_forward),
+                onPressed: _submit,
+              )
+            : IconButton(
+                tooltip: context.l10n.clearSearch,
+                icon: const Icon(Icons.close),
+                onPressed: () {
+                  _controller.clear();
+                  setState(() {});
+                },
+              ),
       ),
     );
   }
@@ -259,79 +276,6 @@ class _CategoryStrip extends StatelessWidget {
             ),
         ],
       ),
-    );
-  }
-}
-
-class _FeaturedCarousel extends StatefulWidget {
-  const _FeaturedCarousel({required this.catalog});
-
-  final Catalog catalog;
-
-  @override
-  State<_FeaturedCarousel> createState() => _FeaturedCarouselState();
-}
-
-class _FeaturedCarouselState extends State<_FeaturedCarousel> {
-  final _controller = PageController(viewportFraction: 0.86);
-  int _page = 0;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final featured = widget.catalog.featured;
-    final width = MediaQuery.sizeOf(context).width;
-    // Responsive height: taller on larger phones, capped for tablets.
-    final height = (width * 0.95).clamp(300.0, 440.0);
-    return Column(
-      children: [
-        SizedBox(
-          height: height,
-          child: PageView.builder(
-            controller: _controller,
-            padEnds: false,
-            itemCount: featured.length,
-            onPageChanged: (i) => setState(() => _page = i),
-            itemBuilder: (context, i) => Padding(
-              padding: EdgeInsets.only(
-                left: i == 0 ? AppSpacing.page : AppSpacing.sm,
-                right: i == featured.length - 1 ? AppSpacing.page : 0,
-              ),
-              child: FeaturedDestinationCard(
-                destination: featured[i],
-                heroTag: 'featured-${featured[i].id}',
-                fromPrice: widget.catalog.fromPrice(featured[i].id),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        ExcludeSemantics(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (var i = 0; i < featured.length; i++)
-                AnimatedContainer(
-                  duration: AppDurations.fast,
-                  margin: const EdgeInsets.symmetric(horizontal: 3),
-                  height: 6,
-                  width: i == _page ? 20 : 6,
-                  decoration: BoxDecoration(
-                    color: i == _page
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.outlineVariant,
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }
@@ -393,14 +337,13 @@ class _LocalHostsBanner extends StatelessWidget {
   }
 }
 
-class _RecommendedRow extends StatelessWidget {
-  const _RecommendedRow({required this.catalog});
+class _PopularDestinationsRow extends StatelessWidget {
+  const _PopularDestinationsRow({required this.destinations});
 
-  final Catalog catalog;
+  final List<Destination> destinations;
 
   @override
   Widget build(BuildContext context) {
-    final items = catalog.recommended;
     // Grow the row with the user's text size so labels never clip.
     final textHeight = MediaQuery.textScalerOf(context).scale(40);
     return SizedBox(
@@ -408,13 +351,13 @@ class _RecommendedRow extends StatelessWidget {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-        itemCount: items.length,
+        itemCount: destinations.length,
         separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.md),
         itemBuilder: (context, i) => SizedBox(
-          width: 176,
+          width: 160,
           child: DestinationTile(
-            destination: items[i],
-            heroTag: 'recommended-${items[i].id}',
+            destination: destinations[i],
+            heroTag: 'home-${destinations[i].id}',
           ),
         ),
       ),

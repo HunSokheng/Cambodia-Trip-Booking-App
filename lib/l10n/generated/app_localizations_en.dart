@@ -133,16 +133,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get homeTitle => 'Where to next in Cambodia?';
+  String get homeTitle => 'Explore Cambodia';
+
+  @override
+  String get homeSubtitle => 'Where will you go next?';
 
   @override
   String get homeSearchHint => 'Search temples, beaches, trips…';
 
   @override
-  String get homeFeatured => 'Featured destinations';
+  String get homeFeatured => 'Popular destinations';
 
   @override
-  String get homePopularTrips => 'Popular trips';
+  String get homePopularTrips => 'Top experiences';
 
   @override
   String get homeRecommended => 'Recommended for you';
@@ -473,6 +476,37 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get demoAcknowledge =>
       'I understand this is a demo booking, not a real reservation';
+
+  @override
+  String get continueToPayment => 'Choose payment method';
+
+  @override
+  String get paymentTitle => 'Demo payment';
+
+  @override
+  String get paymentMethod => 'Payment method';
+
+  @override
+  String get paymentIntro => 'Choose a method to complete this demo booking.';
+
+  @override
+  String get paymentDemoNotice =>
+      'Demo checkout only. No payment is processed, and no card or banking details are collected.';
+
+  @override
+  String get demoOnlyLabel => 'Demo only · no charge';
+
+  @override
+  String get paymentCard => 'Credit or debit card';
+
+  @override
+  String get paymentAbaPay => 'ABA Pay';
+
+  @override
+  String get paymentWingPay => 'Wing Pay';
+
+  @override
+  String get paymentCashPickup => 'Cash on pickup';
 
   @override
   String get confirmDemoBooking => 'Confirm demo booking';

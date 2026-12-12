@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -329,8 +326,14 @@ abstract class AppLocalizations {
   /// No description provided for @homeTitle.
   ///
   /// In en, this message translates to:
-  /// **'Where to next in Cambodia?'**
+  /// **'Explore Cambodia'**
   String get homeTitle;
+
+  /// No description provided for @homeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where will you go next?'**
+  String get homeSubtitle;
 
   /// No description provided for @homeSearchHint.
   ///
@@ -341,13 +344,13 @@ abstract class AppLocalizations {
   /// No description provided for @homeFeatured.
   ///
   /// In en, this message translates to:
-  /// **'Featured destinations'**
+  /// **'Popular destinations'**
   String get homeFeatured;
 
   /// No description provided for @homePopularTrips.
   ///
   /// In en, this message translates to:
-  /// **'Popular trips'**
+  /// **'Top experiences'**
   String get homePopularTrips;
 
   /// No description provided for @homeRecommended.
@@ -883,6 +886,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'I understand this is a demo booking, not a real reservation'**
   String get demoAcknowledge;
+
+  /// No description provided for @continueToPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose payment method'**
+  String get continueToPayment;
+
+  /// No description provided for @paymentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo payment'**
+  String get paymentTitle;
+
+  /// No description provided for @paymentMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment method'**
+  String get paymentMethod;
+
+  /// No description provided for @paymentIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a method to complete this demo booking.'**
+  String get paymentIntro;
+
+  /// No description provided for @paymentDemoNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo checkout only. No payment is processed, and no card or banking details are collected.'**
+  String get paymentDemoNotice;
+
+  /// No description provided for @demoOnlyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo only · no charge'**
+  String get demoOnlyLabel;
+
+  /// No description provided for @paymentCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit or debit card'**
+  String get paymentCard;
+
+  /// No description provided for @paymentAbaPay.
+  ///
+  /// In en, this message translates to:
+  /// **'ABA Pay'**
+  String get paymentAbaPay;
+
+  /// No description provided for @paymentWingPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Wing Pay'**
+  String get paymentWingPay;
+
+  /// No description provided for @paymentCashPickup.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash on pickup'**
+  String get paymentCashPickup;
 
   /// No description provided for @confirmDemoBooking.
   ///
