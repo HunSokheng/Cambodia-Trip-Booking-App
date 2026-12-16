@@ -14,11 +14,25 @@ abstract final class AppTheme {
   static ThemeData dark() => _build(Brightness.dark);
 
   static ThemeData _build(Brightness brightness) {
-    final scheme = ColorScheme.fromSeed(
+    final generatedScheme = ColorScheme.fromSeed(
       seedColor: AppColors.brand,
       secondary: brightness == Brightness.light ? AppColors.lagoon : null,
       brightness: brightness,
     );
+    final scheme = brightness == Brightness.light
+        ? generatedScheme.copyWith(
+            surface: AppColors.canvas,
+            surfaceDim: AppColors.containerHighest,
+            surfaceBright: AppColors.card,
+            surfaceContainerLowest: Colors.white,
+            surfaceContainerLow: AppColors.card,
+            surfaceContainer: AppColors.container,
+            surfaceContainerHigh: AppColors.container,
+            surfaceContainerHighest: AppColors.containerHighest,
+            onSurface: AppColors.onCanvas,
+            onSurfaceVariant: AppColors.onCanvasVariant,
+          )
+        : generatedScheme;
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,

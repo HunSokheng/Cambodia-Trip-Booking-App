@@ -83,10 +83,14 @@ void main() {
       final booking = Booking(
         id: '1',
         reference: 'DEMO-ABC123',
-        request: testRequest(travellers: 2),
+        request: testRequest(
+          travellers: 2,
+        ).copyWith(paymentMethod: DemoPaymentMethod.abaPay),
         createdAt: DateTime(2026, 12, 10, 9),
       );
       expect(Booking.fromJson(booking.toJson()).toJson(), booking.toJson());
+      final legacyJson = booking.toJson()..remove('paymentMethod');
+      expect(Booking.fromJson(legacyJson).request.paymentMethod, isNull);
       expect(booking.isUpcoming(DateTime(2026, 12, 20, 23)), isTrue);
       expect(booking.isPast(DateTime(2026, 12, 21)), isTrue);
       final cancelled = booking.copyWith(status: BookingStatus.cancelled);

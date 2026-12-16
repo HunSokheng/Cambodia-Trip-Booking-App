@@ -197,7 +197,7 @@ class _BookingFormState extends ConsumerState<_BookingForm> {
               AppSpacing.xxl,
             ),
             children: [
-              StepLabel(step: 1, total: 2, title: l10n.stepTripDetails),
+              StepLabel(step: 1, total: 3, title: l10n.stepTripDetails),
               const SizedBox(height: AppSpacing.lg),
               TripSummaryTile(trip: trip),
               SectionHeader(
