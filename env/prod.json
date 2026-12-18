@@ -1,5 +1,5 @@
 {
   "APP_ENV": "prod",
-  "API_BASE_URL": "https://api.example.invalid",
+  "API_BASE_URL": "https://cambodia-trip-booking-app.onrender.com",
   "USE_MOCK_DATA": false
 }
