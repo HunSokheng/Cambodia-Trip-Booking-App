@@ -21,8 +21,34 @@ class Session extends Notifier<bool> {
           '/v1/login',
           data: {'email': email.trim(), 'password': password},
         );
-    await tokens.save(accessToken: response.data!['access_token'] as String);
+    await tokens.save(
+      accessToken: response.data!['access_token'] as String,
+      refreshToken: response.data!['refresh_token'] as String?,
+    );
     state = true;
+  }
+
+  /// Creates a Supabase Auth account. Returns false when email confirmation
+  /// is required before the server issues a session.
+  Future<bool> register(String fullName, String email, String password) async {
+    final tokens = ref.read(tokenStoreProvider);
+    await tokens.clear();
+    final response = await ref.read(dioProvider).post<Json>(
+      '/v1/register',
+      data: {
+        'fullName': fullName.trim(),
+        'email': email.trim(),
+        'password': password,
+      },
+    );
+    final accessToken = response.data?['access_token'] as String?;
+    if (accessToken == null || accessToken.isEmpty) return false;
+    await tokens.save(
+      accessToken: accessToken,
+      refreshToken: response.data?['refresh_token'] as String?,
+    );
+    state = true;
+    return true;
   }
 
   Future<void> logout() async {
@@ -46,13 +72,17 @@ class SignInScreen extends ConsumerStatefulWidget {
 }
 
 class _SignInState extends ConsumerState<SignInScreen> {
+  final fullName = TextEditingController();
   final email = TextEditingController();
   final password = TextEditingController();
   bool busy = false;
   bool failed = false;
+  bool registering = false;
+  String? message;
 
   @override
   void dispose() {
+    fullName.dispose();
     email.dispose();
     password.dispose();
     super.dispose();
@@ -67,9 +97,19 @@ class _SignInState extends ConsumerState<SignInScreen> {
       if (!email.text.contains('@') || password.text.isEmpty) {
         throw const FormatException();
       }
-      await ref
-          .read(signedInProvider.notifier)
-          .login(email.text, password.text);
+      if (registering) {
+        final signedIn = await ref.read(signedInProvider.notifier).register(
+          fullName.text, email.text, password.text,
+        );
+        if (!signedIn && mounted) {
+          setState(() {
+            busy = false;
+            message = 'Account created. Check your email to confirm, then sign in.';
+          });
+        }
+      } else {
+        await ref.read(signedInProvider.notifier).login(email.text, password.text);
+      }
     } on Object {
       if (!mounted) return;
       setState(() {
@@ -89,6 +129,12 @@ class _SignInState extends ConsumerState<SignInScreen> {
           constraints: const BoxConstraints(maxWidth: 420),
           child: Column(
             children: [
+              if (registering)
+                TextField(
+                  controller: fullName,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(labelText: 'Full name'),
+                ),
               TextField(
                 controller: email,
                 keyboardType: TextInputType.emailAddress,
@@ -102,14 +148,24 @@ class _SignInState extends ConsumerState<SignInScreen> {
                 decoration: const InputDecoration(labelText: 'Password'),
               ),
               if (failed)
-                const Text(
-                  'Sign-in failed. Check your credentials and connection.',
-                ),
+                const Text('Authentication failed. Check your details and connection.'),
+              if (message != null) Text(message!),
               const SizedBox(height: 20),
               if (busy)
                 const CircularProgressIndicator()
               else
-                FilledButton(onPressed: submit, child: const Text('Sign in')),
+                FilledButton(
+                  onPressed: submit,
+                  child: Text(registering ? 'Create account' : 'Sign in'),
+                ),
+              TextButton(
+                onPressed: busy ? null : () => setState(() {
+                  registering = !registering;
+                  failed = false;
+                  message = null;
+                }),
+                child: Text(registering ? 'Already have an account? Sign in' : 'Create an account'),
+              ),
             ],
           ),
         ),
