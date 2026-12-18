@@ -38,13 +38,128 @@ const routes = new Map([
   ['POST /v1/logout', 'logout?scope=local'],
 ]);
 
-async function readBody(req) {
+
+const catalogSlug = value =>
+  typeof value === 'string' && /^[a-z0-9][a-z0-9_-]{0,79}$/.test(value);
+const plainObject = value =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+const validText = (value, max, min = 0) =>
+  typeof value === 'string' && value.length >= min && value.length <= max;
+const validBoolean = value => typeof value === 'boolean';
+const validStringArray = (value, maxItems, maxLength) =>
+  Array.isArray(value) && value.length <= maxItems &&
+  value.every(item => validText(item, maxLength));
+const validWeekdays = value =>
+  Array.isArray(value) && value.length <= 7 &&
+  value.every(day => Number.isInteger(day) && day >= 1 && day <= 7) &&
+  new Set(value).size === value.length;
+const validItinerary = value =>
+  Array.isArray(value) && value.length <= 50 &&
+  value.every(step => plainObject(step) &&
+    Object.keys(step).every(key => ['time', 'title', 'detail'].includes(key)) &&
+    validText(step.title, 240, 1) &&
+    (step.time === undefined || validText(step.time, 40)) &&
+    (step.detail === undefined || validText(step.detail, 1000)));
+
+function validCatalogPayload(resource, method, data) {
+  if (!plainObject(data)) return false;
+  const destinationFields = new Set([
+    'id', 'name', 'khmer_name', 'province', 'category', 'tagline',
+    'description', 'image_asset', 'best_time_to_visit', 'suggested_stay',
+    'getting_there', 'entry_info', 'highlights', 'travel_tips',
+    'is_featured', 'is_published',
+  ]);
+  const tripFields = new Set([
+    'id', 'destination_id', 'title', 'summary', 'image_asset',
+    'price_per_person', 'currency', 'duration_label', 'duration_days',
+    'departure_point', 'departure_time', 'departure_weekdays',
+    'max_group_size', 'host_name', 'host_bio', 'languages', 'included',
+    'not_included', 'itinerary', 'is_popular', 'status',
+  ]);
+  const fields = resource === 'destinations' ? destinationFields : tripFields;
+  if (Object.keys(data).length === 0 ||
+      Object.keys(data).some(key => !fields.has(key)) ||
+      (method === 'PATCH' && Object.hasOwn(data, 'id'))) return false;
+  if (method === 'POST' &&
+      !['id', ...(resource === 'destinations'
+        ? ['name', 'province', 'category']
+        : ['destination_id', 'title', 'price_per_person', 'duration_days', 'max_group_size'])]
+        .every(key => Object.hasOwn(data, key))) return false;
+
+  if (Object.hasOwn(data, 'id') && !catalogSlug(data.id)) return false;
+
+  if (resource === 'destinations') {
+    if (Object.hasOwn(data, 'name') && !validText(data.name, 160, 1)) return false;
+    if (Object.hasOwn(data, 'khmer_name') && !validText(data.khmer_name, 160)) return false;
+    if (Object.hasOwn(data, 'province') && !validText(data.province, 100, 1)) return false;
+    if (Object.hasOwn(data, 'category') &&
+        !['temples', 'beaches', 'nature', 'city', 'culture'].includes(data.category)) return false;
+    if (Object.hasOwn(data, 'tagline') && !validText(data.tagline, 240)) return false;
+    if (Object.hasOwn(data, 'description') && !validText(data.description, 10000)) return false;
+    if (Object.hasOwn(data, 'image_asset') && !validText(data.image_asset, 512)) return false;
+    if (Object.hasOwn(data, 'best_time_to_visit') && !validText(data.best_time_to_visit, 200)) return false;
+    if (Object.hasOwn(data, 'suggested_stay') && !validText(data.suggested_stay, 120)) return false;
+    if (Object.hasOwn(data, 'getting_there') && !validText(data.getting_there, 2000)) return false;
+    if (Object.hasOwn(data, 'entry_info') && !validText(data.entry_info, 500)) return false;
+    if (Object.hasOwn(data, 'highlights') && !validStringArray(data.highlights, 30, 500)) return false;
+    if (Object.hasOwn(data, 'travel_tips') && !validStringArray(data.travel_tips, 30, 500)) return false;
+    if (Object.hasOwn(data, 'is_featured') && !validBoolean(data.is_featured)) return false;
+    if (Object.hasOwn(data, 'is_published') && !validBoolean(data.is_published)) return false;
+    return true;
+  }
+
+  if (Object.hasOwn(data, 'destination_id') && !catalogSlug(data.destination_id)) return false;
+  if (Object.hasOwn(data, 'title') && !validText(data.title, 180, 1)) return false;
+  if (Object.hasOwn(data, 'summary') && !validText(data.summary, 5000)) return false;
+  if (Object.hasOwn(data, 'image_asset') && !validText(data.image_asset, 512)) return false;
+  if (Object.hasOwn(data, 'price_per_person') &&
+      (typeof data.price_per_person !== 'number' || !Number.isFinite(data.price_per_person) ||
+       data.price_per_person < 0 || data.price_per_person > 99999999.99)) return false;
+  if (Object.hasOwn(data, 'currency') && !['USD', 'KHR'].includes(data.currency)) return false;
+  if (Object.hasOwn(data, 'duration_label') && !validText(data.duration_label, 100)) return false;
+  if (Object.hasOwn(data, 'duration_days') &&
+      (!Number.isInteger(data.duration_days) || data.duration_days < 1 || data.duration_days > 365)) return false;
+  if (Object.hasOwn(data, 'departure_point') && !validText(data.departure_point, 240)) return false;
+  if (Object.hasOwn(data, 'departure_time') && !validText(data.departure_time, 30)) return false;
+  if (Object.hasOwn(data, 'departure_weekdays') && !validWeekdays(data.departure_weekdays)) return false;
+  if (Object.hasOwn(data, 'max_group_size') &&
+      (!Number.isInteger(data.max_group_size) || data.max_group_size < 1 || data.max_group_size > 100)) return false;
+  if (Object.hasOwn(data, 'host_name') && !validText(data.host_name, 120)) return false;
+  if (Object.hasOwn(data, 'host_bio') && !validText(data.host_bio, 2000)) return false;
+  if (Object.hasOwn(data, 'languages') && !validStringArray(data.languages, 30, 120)) return false;
+  if (Object.hasOwn(data, 'included') && !validStringArray(data.included, 30, 240)) return false;
+  if (Object.hasOwn(data, 'not_included') && !validStringArray(data.not_included, 30, 240)) return false;
+  if (Object.hasOwn(data, 'itinerary') && !validItinerary(data.itinerary)) return false;
+  if (Object.hasOwn(data, 'is_popular') && !validBoolean(data.is_popular)) return false;
+  if (Object.hasOwn(data, 'status') && !['draft', 'published', 'archived'].includes(data.status)) return false;
+  return true;
+}
+
+function matchCatalogRoute(method, pathname) {
+  const match = new RegExp('^/v1/admin/(destinations|trips)(?:/([a-z0-9][a-z0-9_-]{0,79}))?').exec(pathname);
+  if (!match || match[0] !== pathname) return null;
+  const [, resource, id] = match;
+  if (!id && method === 'GET') {
+    return {
+      resource,
+      path: resource === 'trips'
+        ? 'trips?select=*,destinations(id,name,province)&order=id.asc'
+        : 'destinations?order=name.asc',
+    };
+  }
+  if (!id && method === 'POST') return {resource, path:resource};
+  if (id && method === 'PATCH') return {resource, id, path:resource + '?id=eq.' + encodeURIComponent(id)};
+  if (id && method === 'DELETE') return {resource, id, path:resource + '?id=eq.' + encodeURIComponent(id)};
+  return null;
+}
+
+async function readBody(req, maxLength = 16384) {
   if (req.headers['content-type']?.split(';')[0] !== 'application/json') throw Error();
   let length = 0;
   const chunks = [];
   for await (const chunk of req) {
     length += chunk.length;
-    if (length > 16384) throw Error();
+    if (length > maxLength) throw Error();
     chunks.push(chunk);
   }
   const data = JSON.parse(Buffer.concat(chunks).toString());
@@ -69,7 +184,8 @@ export function api(upstream = fetch) {
       normalizedPath = normalizedPath.slice(0, -1);
     }
     const route = method + ' ' + normalizedPath;
-    const path = routes.get(route);
+    const catalog = matchCatalogRoute(method, normalizedPath);
+    const path = routes.get(route) ?? catalog?.path;
     function send(code, body) {
       console.info(JSON.stringify({id, code, route: path ? route : normalizedPath === '/' ? 'root' : 'other'}));
       res.writeHead(code, {
@@ -84,7 +200,7 @@ export function api(upstream = fetch) {
       if (!WEB_ORIGIN || WEB_ORIGIN !== req.headers.origin) return send(403,{error:'Origin denied'});
       res.setHeader('Access-Control-Allow-Origin', WEB_ORIGIN);
       res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type');
-      res.setHeader('Access-Control-Allow-Methods','GET, POST, HEAD');
+      res.setHeader('Access-Control-Allow-Methods','GET, POST, PATCH, DELETE, HEAD, OPTIONS');
       if (method === 'OPTIONS') return send(204);
     }
     if (method === 'GET' && normalizedPath === '/') {
@@ -101,7 +217,7 @@ export function api(upstream = fetch) {
     const refresh = normalizedPath === '/v1/refresh';
     const logout = normalizedPath === '/v1/logout';
     const headers = {apikey:key, 'Content-Type':'application/json'};
-    if (!login && !register && !refresh && (method === 'POST' || ['/v1/profile','/v1/bookings','/v1/me/role'].includes(normalizedPath) || normalizedPath.startsWith('/v1/admin/'))) {
+    if (!login && !register && !refresh && (['POST','PATCH','DELETE'].includes(method) || ['/v1/profile','/v1/bookings','/v1/me/role'].includes(normalizedPath) || normalizedPath.startsWith('/v1/admin/'))) {
       const token = req.headers.authorization;
       const bearer = token?.startsWith('Bearer ') ? token.slice(7) : '';
       const parts = bearer.split('.');
@@ -111,14 +227,19 @@ export function api(upstream = fetch) {
       headers.Authorization = token;
     }
     let body;
-    if (method === 'POST' && !logout) {
+    if (['POST','PATCH'].includes(method) && !logout) {
       try {
-        const data = await readBody(req);
+        const data = await readBody(req, catalog ? 65536 : 16384);
+        if (catalog && !validCatalogPayload(catalog.resource, method, data)) throw Error();
+        if (catalog && method === 'PATCH') data.updated_at = new Date().toISOString();
         if ((login || register) && (typeof data.email !== 'string' || typeof data.password !== 'string')) throw Error();
         if (register && (typeof data.fullName !== 'string' || data.fullName.trim().length < 2 || data.fullName.length > 120)) throw Error();
         if (refresh && (typeof data.refresh_token !== 'string' || data.refresh_token.length < 20 || data.refresh_token.length > 4096)) throw Error();
         body = JSON.stringify(login ? {email:data.email,password:data.password} : register ? {email:data.email,password:data.password,data:{full_name:data.fullName.trim()}} : data);
       } catch { return send(400,{error:'Invalid input'}); }
+    }
+    if (catalog && ['POST','PATCH','DELETE'].includes(method)) {
+      headers.Prefer = 'return=representation';
     }
     try {
       const url = new URL((login || register || refresh || logout ? '/auth/v1/' : '/rest/v1/') + path, base);
@@ -129,6 +250,11 @@ export function api(upstream = fetch) {
       }
       if (logout || path === 'rpc/save_traveller') return send(204);
       const data = await response.json();
+      if (catalog) {
+        if (!Array.isArray(data)) throw Error();
+        if (method !== 'GET' && data.length === 0) return send(404,{error:'Record not found'});
+        return send(method === 'POST' ? 201 : 200, data);
+      }
       if (login || register || refresh) {
         if (!data.access_token) {
           if (register) return send(202,{requires_email_confirmation:true});
