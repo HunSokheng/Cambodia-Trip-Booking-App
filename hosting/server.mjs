@@ -24,6 +24,7 @@ const routes = new Map([
   ['GET /v1/trips', 'trips?select=*,destinations!inner(id)&status=eq.published&destinations.is_published=eq.true&order=id.asc'],
   ['GET /health/ready', 'trips?select=id,destinations!inner(id)&limit=1'],
   ['GET /v1/profile', 'profiles?select=display_name,phone,contact_email,home_country'],
+  ['GET /v1/me/role', 'rpc/current_user_role'],
   ['POST /v1/profile', 'rpc/save_traveller'],
   ['GET /v1/bookings', 'booking_requests?order=created_at.desc'],
   ['GET /v1/admin/bookings', 'booking_requests?order=created_at.desc'],
@@ -100,7 +101,7 @@ export function api(upstream = fetch) {
     const refresh = normalizedPath === '/v1/refresh';
     const logout = normalizedPath === '/v1/logout';
     const headers = {apikey:key, 'Content-Type':'application/json'};
-    if (!login && !register && !refresh && (method === 'POST' || ['/v1/profile','/v1/bookings'].includes(normalizedPath) || normalizedPath.startsWith('/v1/admin/'))) {
+    if (!login && !register && !refresh && (method === 'POST' || ['/v1/profile','/v1/bookings','/v1/me/role'].includes(normalizedPath) || normalizedPath.startsWith('/v1/admin/'))) {
       const token = req.headers.authorization;
       const bearer = token?.startsWith('Bearer ') ? token.slice(7) : '';
       const parts = bearer.split('.');
@@ -135,7 +136,7 @@ export function api(upstream = fetch) {
         }
         return send(200,{access_token:data.access_token,refresh_token:data.refresh_token ?? null});
       }
-      if (method === 'GET' && !Array.isArray(data)) throw Error();
+      if (method === 'GET' && !Array.isArray(data) && normalizedPath !== '/v1/me/role') throw Error();
       send(200,normalizedPath === '/health/ready' ? {status:'ready'} : data);
     } catch { send(503,{error:'Service unavailable'}); }
   });
