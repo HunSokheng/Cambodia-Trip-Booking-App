@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/booking_flow/presentation/booking_confirmation_screen.dart';
+import '../../features/admin/presentation/admin_dashboard_screen.dart';
 import '../../features/booking_flow/presentation/booking_form_screen.dart';
 import '../../features/booking_flow/presentation/booking_payment_screen.dart';
 import '../../features/booking_flow/presentation/booking_review_screen.dart';
@@ -25,6 +26,7 @@ abstract final class AppRoutes {
   static const explore = '/explore';
   static const bookings = '/bookings';
   static const profile = '/profile';
+  static const admin = '/admin';
 
   static String destination(String id) => '/destination/$id';
   static String trip(String id) => '/trip/$id';
@@ -98,6 +100,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.admin,
+        builder: (_, _) => const AdminDashboardScreen(),
       ),
       GoRoute(
         path: '/destination/:id',

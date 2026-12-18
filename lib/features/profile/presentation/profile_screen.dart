@@ -10,6 +10,7 @@ import '../../../app/theme/app_tokens.dart';
 import '../../../shared/providers/catalog_providers.dart';
 import '../../../shared/widgets/common.dart';
 import '../../bookings/presentation/bookings_providers.dart';
+import '../../admin/data/admin_providers.dart';
 import '../../favorites/presentation/favorites_providers.dart';
 import '../domain/user_profile.dart';
 import 'profile_providers.dart';
@@ -20,6 +21,7 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final accountRole = ref.watch(currentUserRoleProvider);
     final profile = ref.watch(profileProvider).value ?? const UserProfile();
     final groups = ref.watch(bookingGroupsProvider).value;
     final upcoming = groups?.upcoming ?? const [];
@@ -120,6 +122,14 @@ class ProfileScreen extends ConsumerWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.go(AppRoutes.bookings),
                 ),
+                if (accountRole.value == 'owner' || accountRole.value == 'admin')
+                  ListTile(
+                    leading: const Icon(Icons.admin_panel_settings_outlined),
+                    title: Text(l10n.adminDashboardTitle),
+                    subtitle: Text(accountRole.value!.toUpperCase()),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push(AppRoutes.admin),
+                  ),
                 ListTile(
                   leading: const Icon(Icons.settings_outlined),
                   title: Text(l10n.settings),

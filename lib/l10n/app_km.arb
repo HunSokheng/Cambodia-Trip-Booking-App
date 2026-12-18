@@ -240,5 +240,26 @@
   "photoCredits": "ឥណទានរូបថត",
   "photoCreditsBody": "រូបថតគោលដៅមកពី Wikimedia Commons ប្រើប្រាស់ក្រោមអាជ្ញាប័ណ្ណ Creative Commons (បានប្ដូរទំហំ)។",
   "openSourceLicences": "អាជ្ញាប័ណ្ណកូដចំហ",
-  "contentLanguageNote": "ការពិពណ៌នាគោលដៅ និងដំណើរកម្សាន្ត បច្ចុប្បន្នមានតែជាភាសាអង់គ្លេសប៉ុណ្ណោះ។"
+  "contentLanguageNote": "ការពិពណ៌នាគោលដៅ និងដំណើរកម្សាន្ត បច្ចុប្បន្នមានតែជាភាសាអង់គ្លេសប៉ុណ្ណោះ។",
+
+  "adminDashboardTitle": "ផ្ទាំងគ្រប់គ្រងម្ចាស់ប្រព័ន្ធ",
+  "adminDashboardSubtitle": "គ្រប់គ្រងសំណើកក់ និងពិនិត្យការទូទាត់ ABA KHQR ដោយដៃ។",
+  "adminBookings": "ការកក់",
+  "adminPendingPayments": "ការទូទាត់កំពុងរង់ចាំ",
+  "adminNoBookings": "មិនទាន់មានសំណើកក់ទេ។",
+  "adminLoadFailed": "មិនអាចផ្ទុកព័ត៌មានការកក់របស់អ្នកគ្រប់គ្រងបានទេ។ សូមព្យាយាមម្ដងទៀត។",
+  "adminPaymentReviewWarning": "មុនពេលអនុម័ត សូមផ្ទៀងផ្ទាត់ប្រតិបត្តិការនៅក្នុង ABA Merchant App ផ្លូវការ។ កុំអនុម័តដោយផ្អែកលើរូបថតអេក្រង់ ឬសាររបស់អតិថិជនតែប៉ុណ្ណោះ។",
+  "adminApproveDialogTitle": "អនុម័តការទូទាត់នេះមែនទេ?",
+  "adminRejectDialogTitle": "បដិសេធការទូទាត់នេះមែនទេ?",
+  "adminPaymentReviewBody": "សូមបញ្ជាក់ថាបងបានពិនិត្យប្រតិបត្តិការនៅក្នុង ABA Merchant App រួចហើយ។ សកម្មភាពនេះនឹងធ្វើបច្ចុប្បន្នភាពស្ថានភាពការទូទាត់។",
+  "adminConfirm": "បញ្ជាក់",
+  "adminPaymentApproved": "បានកំណត់ការទូទាត់ថាបានផ្ទៀងផ្ទាត់។",
+  "adminPaymentRejected": "បានបដិសេធការទូទាត់។",
+  "adminAccessDenied": "បងមិនមានសិទ្ធិចូលប្រើទំព័រនេះទេ។",
+  "adminDepartureDate": "កាលបរិច្ឆេទចេញដំណើរ",
+  "adminTraveller": "អ្នកដំណើរ",
+  "adminAmount": "ចំនួនទឹកប្រាក់សរុប",
+  "adminPaymentReference": "លេខយោងការទូទាត់ ABA",
+  "adminVerifyPayment": "ផ្ទៀងផ្ទាត់ការទូទាត់",
+  "adminRejectPayment": "បដិសេធការទូទាត់"
 }
