@@ -71,11 +71,7 @@ void main() {
         'https://127.0.0.1',
       ]) {
         expect(
-          () => config(
-            host,
-            mock: false,
-            env: AppEnvironment.prod,
-          ).validate(),
+          () => config(host, mock: false, env: AppEnvironment.prod).validate(),
           throwsStateError,
           reason: 'Production must reject $host',
         );
@@ -91,7 +87,7 @@ void main() {
         throwsStateError,
       );
       config(
-        'https://api.example.com',
+        'https://api.cambodiatrip.app',
         mock: false,
         env: AppEnvironment.prod,
       ).validate();
@@ -116,14 +112,8 @@ void main() {
           'phone': '+855',
           'city': 'Siem Reap',
           'travellers': [
-            {
-              'fullName': 'Dara',
-              'email': 'dara@example.com',
-            },
-            {
-              'name': 'Sok',
-              'city': 'Phnom Penh',
-            },
+            {'fullName': 'Dara', 'email': 'dara@example.com'},
+            {'name': 'Sok', 'city': 'Phnom Penh'},
           ],
         },
         'Authorization': 'Bearer x',
@@ -136,14 +126,8 @@ void main() {
         'phone': '***',
         'city': 'Siem Reap',
         'travellers': [
-          {
-            'fullName': '***',
-            'email': '***',
-          },
-          {
-            'name': '***',
-            'city': 'Phnom Penh',
-          },
+          {'fullName': '***', 'email': '***'},
+          {'name': '***', 'city': 'Phnom Penh'},
         ],
       });
     });
