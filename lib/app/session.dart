@@ -134,7 +134,7 @@ class _SignInState extends ConsumerState<SignInScreen> {
           setState(() {
             busy = false;
             message =
-              'Account created. Check your email to confirm, then sign in.';
+                'Account created. Check your email to confirm, then sign in.';
           });
         }
       } else {
