@@ -2,9 +2,17 @@ import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 
 const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY: key, WEB_ORIGIN } = process.env;
-const base = new URL(SUPABASE_URL);
-if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(SUPABASE_URL) || !key?.startsWith('sb_publishable_')) {
-  throw new Error('Configure a Supabase project origin and publishable key');
+if (!SUPABASE_URL) {
+  throw new Error('Missing required environment variable: SUPABASE_URL');
+}
+let base;
+try {
+  base = new URL(SUPABASE_URL);
+} catch {
+  throw new Error('SUPABASE_URL must be a valid HTTPS Supabase project URL');
+}
+if (base.protocol !== 'https:' || !/^[a-z0-9]+\\.supabase\\.co$/.test(base.hostname) || base.pathname !== '/' || base.search || base.hash || !key?.startsWith('sb_publishable_')) {
+  throw new Error('Configure a valid SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY');
 }
 
 const routes = new Map([
