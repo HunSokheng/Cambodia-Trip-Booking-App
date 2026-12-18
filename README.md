@@ -118,8 +118,10 @@ What the tests cover:
   mode switch, booking validation messages, traveller limits and live total,
   and a full booking from form to confirmation.
 
-CI: `.github/workflows/flutter_ci.yml` runs formatting, analysis and tests on
-every push and pull request to `main`.
+CI: `.github/workflows/flutter_ci.yml` runs formatting, analysis, unit/widget
+and Chrome tests, staging web and Android debug builds, Gitleaks secret scanning,
+and OSV dependency vulnerability scanning on maintained branch pushes and
+pull requests targeting `main`.
 
 ### Manual checklist (emulator or device)
 
