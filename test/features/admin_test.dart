@@ -56,6 +56,8 @@ void main() {
       overrides: [dioProvider.overrideWithValue(dio)],
     );
     addTearDown(container.dispose);
+    final subscription = container.listen(currentUserRoleProvider, (_, _) {});
+    addTearDown(subscription.close);
 
     await expectLater(
       container.read(currentUserRoleProvider.future),
