@@ -19,7 +19,7 @@ final adminBookingsProvider =
           .watch(dioProvider)
           .get<List<dynamic>>('/v1/admin/bookings');
       return (response.data ?? const [])
-          .map((row) => Map<String, dynamic>.from(row as Map))
+          .map((row) => Map<String, dynamic>.from(row as Map<String, dynamic>))
           .toList(growable: false);
     });
 
