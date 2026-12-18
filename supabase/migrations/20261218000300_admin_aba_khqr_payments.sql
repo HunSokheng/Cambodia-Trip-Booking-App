@@ -82,7 +82,7 @@ returns public.booking_requests
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $request_trip_core$
 declare
   uid uuid := auth.uid();
   item public.trips;
@@ -174,7 +174,7 @@ returns public.booking_requests
 language sql
 security invoker
 set search_path = ''
-as $
+as $request_trip_wrapper$
   select private.request_trip_core(
     p_trip, p_date, p_count, p_price, p_name, p_email, p_phone, p_notes
   );
@@ -190,7 +190,7 @@ returns public.booking_requests
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $cancel_trip_core$
 declare
   result public.booking_requests;
 begin
@@ -212,7 +212,7 @@ returns public.booking_requests
 language sql
 security invoker
 set search_path = ''
-as $
+as $cancel_trip_wrapper$
   select private.cancel_trip_request_core(p_id);
 $;
 revoke all on function public.cancel_trip_request(uuid) from public, anon;
