@@ -6,11 +6,34 @@ import '../core/providers/core_providers.dart';
 import '../features/bookings/presentation/bookings_providers.dart';
 import '../features/profile/presentation/profile_providers.dart';
 
-final signedInProvider = NotifierProvider<Session, bool>(Session.new);
+final signedInProvider = AsyncNotifierProvider<Session, bool>(Session.new);
 
-class Session extends Notifier<bool> {
+class Session extends AsyncNotifier<bool> {
   @override
-  bool build() => false;
+  Future<bool> build() async {
+    final tokens = ref.read(tokenStoreProvider);
+    final refreshToken = await tokens.readRefreshToken();
+    if (refreshToken == null || refreshToken.isEmpty) {
+      await tokens.clear();
+      return false;
+    }
+    try {
+      final response = await ref.read(dioProvider).post<Json>(
+        '/v1/refresh',
+        data: {'refresh_token': refreshToken},
+      );
+      final accessToken = response.data?['access_token'] as String?;
+      if (accessToken == null || accessToken.isEmpty) throw StateError('Invalid session');
+      await tokens.save(
+        accessToken: accessToken,
+        refreshToken: response.data?['refresh_token'] as String?,
+      );
+      return true;
+    } on Object {
+      await tokens.clear();
+      return false;
+    }
+  }
 
   Future<void> login(String email, String password) async {
     final tokens = ref.read(tokenStoreProvider);
@@ -25,7 +48,7 @@ class Session extends Notifier<bool> {
       accessToken: response.data!['access_token'] as String,
       refreshToken: response.data!['refresh_token'] as String?,
     );
-    state = true;
+    state = const AsyncData(true);
   }
 
   /// Creates a Supabase Auth account. Returns false when email confirmation
@@ -58,7 +81,7 @@ class Session extends Notifier<bool> {
       /* Always end the device session even when offline. */
     }
     await ref.read(tokenStoreProvider).clear();
-    state = false;
+    state = const AsyncData(false);
     ref.invalidate(bookingDraftProvider);
     ref.invalidate(bookingsProvider);
     ref.invalidate(profileProvider);
@@ -94,7 +117,8 @@ class _SignInState extends ConsumerState<SignInScreen> {
       failed = false;
     });
     try {
-      if (!email.text.contains('@') || password.text.isEmpty) {
+      if (!email.text.contains('@') || password.text.isEmpty ||
+          (registering && fullName.text.trim().length < 2)) {
         throw const FormatException();
       }
       if (registering) {
