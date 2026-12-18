@@ -18,10 +18,9 @@ class Session extends AsyncNotifier<bool> {
       return false;
     }
     try {
-      final response = await ref.read(dioProvider).post<Json>(
-        '/v1/refresh',
-        data: {'refresh_token': refreshToken},
-      );
+      final response = await ref
+          .read(dioProvider)
+          .post<Json>('/v1/refresh', data: {'refresh_token': refreshToken});
       final accessToken = response.data?['access_token'] as String?;
       if (accessToken == null || accessToken.isEmpty) {
         throw StateError('Invalid session');
@@ -58,14 +57,16 @@ class Session extends AsyncNotifier<bool> {
   Future<bool> register(String fullName, String email, String password) async {
     final tokens = ref.read(tokenStoreProvider);
     await tokens.clear();
-    final response = await ref.read(dioProvider).post<Json>(
-      '/v1/register',
-      data: {
-        'fullName': fullName.trim(),
-        'email': email.trim(),
-        'password': password,
-      },
-    );
+    final response = await ref
+        .read(dioProvider)
+        .post<Json>(
+          '/v1/register',
+          data: {
+            'fullName': fullName.trim(),
+            'email': email.trim(),
+            'password': password,
+          },
+        );
     final accessToken = response.data?['access_token'] as String?;
     if (accessToken == null || accessToken.isEmpty) return false;
     await tokens.save(
@@ -126,9 +127,9 @@ class _SignInState extends ConsumerState<SignInScreen> {
         throw const FormatException();
       }
       if (registering) {
-        final signedIn = await ref.read(signedInProvider.notifier).register(
-          fullName.text, email.text, password.text,
-        );
+        final signedIn = await ref
+            .read(signedInProvider.notifier)
+            .register(fullName.text, email.text, password.text);
         if (!signedIn && mounted) {
           setState(() {
             busy = false;
@@ -137,7 +138,9 @@ class _SignInState extends ConsumerState<SignInScreen> {
           });
         }
       } else {
-        await ref.read(signedInProvider.notifier).login(email.text, password.text);
+        await ref
+            .read(signedInProvider.notifier)
+            .login(email.text, password.text);
       }
     } on Object {
       if (!mounted) return;
@@ -190,11 +193,13 @@ class _SignInState extends ConsumerState<SignInScreen> {
                   child: Text(registering ? 'Create account' : 'Sign in'),
                 ),
               TextButton(
-                onPressed: busy ? null : () => setState(() {
-                  registering = !registering;
-                  failed = false;
-                  message = null;
-                }),
+                onPressed: busy
+                    ? null
+                    : () => setState(() {
+                        registering = !registering;
+                        failed = false;
+                        message = null;
+                      }),
                 child: Text(
                   registering
                       ? 'Already have an account? Sign in'
