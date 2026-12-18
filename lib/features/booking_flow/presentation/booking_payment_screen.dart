@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/providers/core_providers.dart';
 import '../../../app/localization/l10n.dart';
 import '../../../app/router/app_router.dart';
 import '../../../app/theme/app_tokens.dart';
@@ -24,6 +25,12 @@ class BookingPaymentScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(appConfigProvider).useMockData) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(child: Text(context.l10n.bookingNotFound)),
+      );
+    }
     final draft = ref.watch(bookingDraftProvider);
     return AsyncValueView(
       value: ref.watch(tripProvider(tripId)),

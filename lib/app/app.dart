@@ -5,6 +5,8 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/providers/core_providers.dart';
+import 'session.dart';
 import '../features/settings/domain/app_settings.dart';
 import '../features/settings/presentation/settings_providers.dart';
 import 'localization/l10n.dart';
@@ -17,6 +19,18 @@ class CambodiaTripApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
+    final config = ref.watch(appConfigProvider);
+    if (!config.useMockData && config.apiBaseUrl.host.endsWith('.invalid')) {
+      return const MaterialApp(
+        home: Scaffold(
+          body: Center(child: Text('API endpoint is not configured.')),
+        ),
+      );
+    }
+    if (!ref.watch(appConfigProvider).useMockData &&
+        !ref.watch(signedInProvider)) {
+      return MaterialApp(theme: AppTheme.light(), home: const SignInScreen());
+    }
     return MaterialApp.router(
       onGenerateTitle: (context) => context.l10n.appTitle,
       debugShowCheckedModeBanner: false,

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/providers/core_providers.dart';
 import '../../../app/localization/l10n.dart';
 import '../../../app/router/app_router.dart';
 import '../../../app/theme/app_tokens.dart';
@@ -45,8 +46,10 @@ class SettingsScreen extends ConsumerWidget {
     );
     if (confirmed != true || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
-    await ref.read(bookingsProvider.notifier).clear();
-    await ref.read(profileProvider.notifier).clear();
+    if (ref.read(appConfigProvider).useMockData) {
+      await ref.read(bookingsProvider.notifier).clear();
+      await ref.read(profileProvider.notifier).clear();
+    }
     await ref.read(favoritesProvider.notifier).clear();
     await ref.read(settingsProvider.notifier).reset();
     ref.read(bookingDraftProvider.notifier).clear();

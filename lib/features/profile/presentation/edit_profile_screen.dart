@@ -53,16 +53,23 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     setState(() => _saving = true);
     final messenger = ScaffoldMessenger.of(context);
     final saved = context.l10n.profileSaved;
-    await ref
-        .read(profileProvider.notifier)
-        .save(
-          _initial.copyWith(
-            fullName: Validators.sanitize(_name.text),
-            email: _email.text.trim(),
-            phone: _phone.text.trim(),
-            homeCountry: Validators.sanitize(_country.text),
-          ),
-        );
+    try {
+      await ref
+          .read(profileProvider.notifier)
+          .save(
+            _initial.copyWith(
+              fullName: Validators.sanitize(_name.text),
+              email: _email.text.trim(),
+              phone: _phone.text.trim(),
+              homeCountry: Validators.sanitize(_country.text),
+            ),
+          );
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      messenger.showSnackBar(SnackBar(content: Text(context.formats.error(e))));
+      return;
+    }
     if (!mounted) return;
     messenger.showSnackBar(SnackBar(content: Text(saved)));
     context.pop();

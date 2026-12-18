@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/config/app_config.dart';
 import '../data/json_asset_source.dart';
 import '../network/api_client.dart';
+import '../network/live_api.dart';
 import '../security/token_store.dart';
 import '../storage/key_value_store.dart';
 
@@ -42,9 +43,13 @@ final dioProvider = Provider<Dio>((ref) {
 });
 
 /// Bundled JSON sample data. Simulates network latency outside tests.
-final jsonAssetSourceProvider = Provider<JsonAssetSource>(
-  (ref) => JsonAssetSource(
+final jsonAssetSourceProvider = Provider<JsonAssetSource>((ref) {
+  if (!ref.watch(appConfigProvider).useMockData) {
+    final dio = ref.watch(dioProvider);
+    return JsonAssetSource((path) => catalogueAsset(dio, path));
+  }
+  return JsonAssetSource(
     rootBundle.loadString,
     latency: const Duration(milliseconds: 450),
-  ),
-);
+  );
+});

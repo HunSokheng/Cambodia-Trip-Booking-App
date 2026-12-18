@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: cambodia-trip-booking-api
+    runtime: node
+    region: singapore
+    plan: free
+    branch: feature/supabase-backend
+    autoDeployTrigger: "off"
+    rootDir: hosting
+    buildCommand: node --check server.mjs && node --test
+    startCommand: node start.mjs
+    healthCheckPath: /health/ready
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SUPABASE_URL
+        value: https://acnrjhbupbbwjjidvkee.supabase.co
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

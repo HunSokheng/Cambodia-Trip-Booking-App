@@ -8,10 +8,11 @@ import '../../../../core/widgets/app_image.dart';
 import '../../../trips/domain/entities/trip.dart';
 import '../../domain/entities/booking.dart';
 
-enum BookingDisplayState { upcoming, completed, cancelled }
+enum BookingDisplayState { requested, upcoming, completed, cancelled }
 
 extension BookingDisplay on Booking {
   BookingDisplayState displayState(DateTime now) => switch (status) {
+    BookingStatus.requested => BookingDisplayState.requested,
     BookingStatus.cancelled => BookingDisplayState.cancelled,
     _ when isUpcoming(now) => BookingDisplayState.upcoming,
     _ => BookingDisplayState.completed,
@@ -20,6 +21,7 @@ extension BookingDisplay on Booking {
 
 extension on BookingDisplayState {
   String label(AppLocalizations l10n) => switch (this) {
+    BookingDisplayState.requested => 'Requested',
     BookingDisplayState.upcoming => l10n.statusUpcoming,
     BookingDisplayState.completed => l10n.statusCompleted,
     BookingDisplayState.cancelled => l10n.statusCancelled,
@@ -36,7 +38,7 @@ class BookingStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final (bg, fg) = switch (state) {
-      BookingDisplayState.upcoming => (
+      BookingDisplayState.requested || BookingDisplayState.upcoming => (
         scheme.primaryContainer,
         scheme.onPrimaryContainer,
       ),

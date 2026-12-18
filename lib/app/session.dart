@@ -1,0 +1,119 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../core/network/live_api.dart';
+import '../core/providers/core_providers.dart';
+import '../features/bookings/presentation/bookings_providers.dart';
+import '../features/profile/presentation/profile_providers.dart';
+
+final signedInProvider = NotifierProvider<Session, bool>(Session.new);
+
+class Session extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  Future<void> login(String email, String password) async {
+    final tokens = ref.read(tokenStoreProvider);
+    await tokens.clear();
+    final response = await ref
+        .read(dioProvider)
+        .post<Json>(
+          '/v1/login',
+          data: {'email': email.trim(), 'password': password},
+        );
+    await tokens.save(accessToken: response.data!['access_token'] as String);
+    state = true;
+  }
+
+  Future<void> logout() async {
+    try {
+      await ref.read(dioProvider).post<void>('/v1/logout');
+    } on Object {
+      /* Always end the device session even when offline. */
+    }
+    await ref.read(tokenStoreProvider).clear();
+    state = false;
+    ref.invalidate(bookingDraftProvider);
+    ref.invalidate(bookingsProvider);
+    ref.invalidate(profileProvider);
+  }
+}
+
+class SignInScreen extends ConsumerStatefulWidget {
+  const SignInScreen({super.key});
+  @override
+  ConsumerState<SignInScreen> createState() => _SignInState();
+}
+
+class _SignInState extends ConsumerState<SignInScreen> {
+  final email = TextEditingController();
+  final password = TextEditingController();
+  bool busy = false;
+  bool failed = false;
+
+  @override
+  void dispose() {
+    email.dispose();
+    password.dispose();
+    super.dispose();
+  }
+
+  Future<void> submit() async {
+    setState(() {
+      busy = true;
+      failed = false;
+    });
+    try {
+      if (!email.text.contains('@') || password.text.isEmpty) {
+        throw const FormatException();
+      }
+      await ref
+          .read(signedInProvider.notifier)
+          .login(email.text, password.text);
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        busy = false;
+        failed = true;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Cambodia Trip')),
+    body: Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            children: [
+              TextField(
+                controller: email,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(labelText: 'Email'),
+              ),
+              TextField(
+                controller: password,
+                obscureText: true,
+                enableSuggestions: false,
+                autocorrect: false,
+                decoration: const InputDecoration(labelText: 'Password'),
+              ),
+              if (failed)
+                const Text(
+                  'Sign-in failed. Check your credentials and connection.',
+                ),
+              const SizedBox(height: 20),
+              if (busy)
+                const CircularProgressIndicator()
+              else
+                FilledButton(onPressed: submit, child: const Text('Sign in')),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}

@@ -6,7 +6,7 @@ import '../../../core/storage/key_value_store.dart';
 class FavoritesRepository {
   FavoritesRepository(this._prefs);
 
-  static const storageKey = 'favourites.v1';
+  static const storageKey = 'favourites.v1'; // gitleaks:allow local preference name
 
   final KeyValueStore _prefs;
 

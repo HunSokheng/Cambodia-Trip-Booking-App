@@ -13,6 +13,7 @@ Dio createDio(AppConfig config, TokenStore tokens) {
   final dio = Dio(
     BaseOptions(
       baseUrl: config.apiBaseUrl.toString(),
+      followRedirects: false,
       connectTimeout: config.connectTimeout,
       receiveTimeout: config.receiveTimeout,
       contentType: Headers.jsonContentType,
@@ -31,7 +32,9 @@ Dio createDio(AppConfig config, TokenStore tokens) {
 class HttpsOnlyInterceptor extends Interceptor {
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    if (options.uri.scheme != 'https') {
+    if (options.uri.scheme != 'https' ||
+        (options.baseUrl.isNotEmpty &&
+            options.uri.origin != Uri.parse(options.baseUrl).origin)) {
       handler.reject(
         DioException(
           requestOptions: options,
@@ -56,7 +59,18 @@ class AuthInterceptor extends Interceptor {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
-    final token = await _tokens.readAccessToken();
+    String? token;
+    try {
+      token = await _tokens.readAccessToken();
+    } on Object {
+      handler.reject(
+        DioException(
+          requestOptions: options,
+          error: const StorageException('Token unavailable'),
+        ),
+      );
+      return;
+    }
     if (token != null && token.isNotEmpty) {
       options.headers['Authorization'] = 'Bearer $token';
     }

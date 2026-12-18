@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/localization/l10n.dart';
+import '../../../app/session.dart';
+import '../../../core/providers/core_providers.dart';
 import '../../../app/router/app_router.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../shared/providers/catalog_providers.dart';
@@ -25,7 +27,17 @@ class ProfileScreen extends ConsumerWidget {
     final catalog = ref.watch(catalogProvider).value;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.profileTitle)),
+      appBar: AppBar(
+        title: Text(l10n.profileTitle),
+        actions: [
+          if (!ref.watch(appConfigProvider).useMockData)
+            IconButton(
+              tooltip: 'Sign out',
+              icon: const Icon(Icons.logout),
+              onPressed: ref.read(signedInProvider.notifier).logout,
+            ),
+        ],
+      ),
       body: ContentWidth(
         child: ListView(
           padding: const EdgeInsets.only(bottom: AppSpacing.xxl),

@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/network/live_api.dart';
 import '../../../core/providers/core_providers.dart';
 import '../data/profile_repository.dart';
 import '../domain/user_profile.dart';
 
 final profileRepositoryProvider = Provider<ProfileRepository>(
-  (ref) => ProfileRepository(ref.watch(secureStoreProvider)),
+  (ref) => !ref.watch(appConfigProvider).useMockData
+      ? ApiProfile(ref.watch(dioProvider))
+      : ProfileRepository(ref.watch(secureStoreProvider)),
 );
 
 final profileProvider = AsyncNotifierProvider<ProfileNotifier, UserProfile>(
@@ -17,8 +20,8 @@ class ProfileNotifier extends AsyncNotifier<UserProfile> {
   Future<UserProfile> build() => ref.watch(profileRepositoryProvider).load();
 
   Future<void> save(UserProfile profile) async {
-    state = AsyncData(profile);
     await ref.read(profileRepositoryProvider).save(profile);
+    state = AsyncData(profile);
   }
 
   Future<void> clear() async {

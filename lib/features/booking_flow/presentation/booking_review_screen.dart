@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/localization/l10n.dart';
 import '../../../app/router/app_router.dart';
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/providers/core_providers.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../shared/providers/catalog_providers.dart';
@@ -58,10 +59,29 @@ class _Review extends ConsumerStatefulWidget {
 
 class _ReviewState extends ConsumerState<_Review> {
   bool _acknowledged = false;
+  bool busy = false;
+  Future<void> requestTrip() async {
+    setState(() => busy = true);
+    try {
+      final booking = await ref
+          .read(bookingsProvider.notifier)
+          .create(widget.trip, widget.request);
+      if (!mounted) return;
+      ref.read(bookingDraftProvider.notifier).clear();
+      context.go(AppRoutes.booking(booking.id));
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() => busy = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.formats.error(e))));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final demo = ref.watch(appConfigProvider).useMockData;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.reviewBooking)),
       body: ListView(
@@ -100,7 +120,9 @@ class _ReviewState extends ConsumerState<_Review> {
           const SizedBox(height: AppSpacing.lg),
           NoticeBanner(
             icon: Icons.science_outlined,
-            message: l10n.demoBookingNotice,
+            message: demo
+                ? l10n.demoBookingNotice
+                : 'This is a request. No payment or reservation is confirmed.',
           ),
           const SizedBox(height: AppSpacing.sm),
           CheckboxListTile(
@@ -108,17 +130,27 @@ class _ReviewState extends ConsumerState<_Review> {
             controlAffinity: ListTileControlAffinity.leading,
             value: _acknowledged,
             onChanged: (v) => setState(() => _acknowledged = v ?? false),
-            title: Text(l10n.demoAcknowledge),
+            title: Text(
+              demo
+                  ? l10n.demoAcknowledge
+                  : 'I agree to submit my contact details.',
+            ),
           ),
         ],
       ),
       bottomNavigationBar: BottomActionBar(
         child: AppButton(
-          label: l10n.continueToPayment,
+          label: demo
+              ? l10n.continueToPayment
+              : busy
+              ? 'Submitting…'
+              : 'Request booking',
           icon: Icons.payment_outlined,
           expand: true,
-          onPressed: _acknowledged
-              ? () => context.push(AppRoutes.payment(widget.trip.id))
+          onPressed: _acknowledged && !busy
+              ? !demo
+                    ? requestTrip
+                    : () => context.push(AppRoutes.payment(widget.trip.id))
               : null,
         ),
       ),

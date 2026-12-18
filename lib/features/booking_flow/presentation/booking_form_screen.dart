@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -108,7 +106,9 @@ class _BookingFormState extends ConsumerState<_BookingForm> {
     super.dispose();
   }
 
-  int get _total => PriceBreakdown(trip.pricePerPerson, _travellers).total;
+  int get _total => !ref.read(appConfigProvider).useMockData
+      ? trip.pricePerPerson * _travellers
+      : PriceBreakdown(trip.pricePerPerson, _travellers).total;
 
   Future<void> _pickOtherDate(FormFieldState<DateTime> field) async {
     final first = trip.upcomingDepartures(_today, count: 1);
@@ -127,7 +127,7 @@ class _BookingFormState extends ConsumerState<_BookingForm> {
     }
   }
 
-  void _review() {
+  Future<void> _review() async {
     final valid = _formKey.currentState?.validate() ?? false;
     if (!valid) {
       ScaffoldMessenger.of(context)
@@ -144,15 +144,22 @@ class _BookingFormState extends ConsumerState<_BookingForm> {
       final profiles = ref.read(profileProvider.notifier);
       final current = ref.read(profileProvider).value;
       if (current != null) {
-        unawaited(
-          profiles.save(
+        try {
+          await profiles.save(
             current.copyWith(
               fullName: contact.fullName,
               email: contact.email,
               phone: contact.phone,
             ),
-          ),
-        );
+          );
+        } on Object catch (e) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(context.formats.error(e))));
+          return;
+        }
+        if (!mounted) return;
       }
     }
     ref
@@ -167,7 +174,7 @@ class _BookingFormState extends ConsumerState<_BookingForm> {
             specialRequests: Validators.sanitize(_requests.text),
           ),
         );
-    context.push(AppRoutes.review(trip.id));
+    await context.push(AppRoutes.review(trip.id));
   }
 
   /// Adapts a language-neutral validator to a localized form validator.

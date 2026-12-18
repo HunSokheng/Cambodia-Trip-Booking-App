@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+process.env.SUPABASE_URL='https://test.supabase.co';
+process.env.SUPABASE_PUBLISHABLE_KEY='sb_publishable_test';
+process.env.WEB_ORIGIN='https://app.example.org';
+const {api}=await import('./server.mjs');
+test('API boundaries and authentication forwarding',async t=>{
+  const calls=[];
+  const server=api(async (url,options)=>{
+    calls.push({url,options});
+    if(url.pathname.includes('token')) return Response.json({access_token:'a.b.c',refresh_token:'hidden'});
+    if(url.pathname.includes('destinations')) return new Response('sensitive',{status:500});
+    return Response.json([]);
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  const get=(path,options)=>fetch('http://127.0.0.1:'+server.address().port+path,options);
+  assert.equal((await get('/v1/bookings')).status,401);
+  assert.equal((await get('/v1/trips?select=*')).status,404);
+  assert.equal((await get('/v1/trips',{headers:{origin:'https://wrong.example'}})).status,403);
+  assert.equal(calls.length,0);
+  const ready=await get('/health/ready');
+  assert.equal(ready.status,200);
+  assert.equal(ready.headers.get('cache-control'),'no-store');
+  assert.equal((await get('/v1/destinations')).status,503);
+  const login=await get('/v1/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:'test@example.org',password:'fixture'})});
+  assert.deepEqual(await login.json(),{access_token:'a.b.c'});
+  await get('/v1/bookings',{headers:{Authorization:'Bearer a.b.c'}});
+  assert.equal(calls.at(-1).options.headers.Authorization,'Bearer a.b.c');
+  assert.equal(calls.at(-1).url.pathname,'/rest/v1/booking_requests');
+});
+
+test('only expected origins and signed-in requests reach write routes',async t=>{
+  const calls=[];
+  const server=api(async(url,options)=>{
+    calls.push({url,options});
+    return new Response(null,{status:204});
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  const send=(path,params)=>fetch('http://127.0.0.1:'+server.address().port+path,params);
+  const headers={origin:process.env.WEB_ORIGIN,'content-type':'application/json'};
+  const preflight=await send('/v1/profile',{method:'OPTIONS',headers});
+  assert.equal(preflight.headers.get('access-control-allow-origin'),headers.origin);
+  assert.equal((await send('/v1/bookings',{method:'POST',headers,body:'{}'})).status,401);
+  headers.authorization='Bearer a.b.c';
+  assert.equal((await send('/v1/profile',{method:'POST',headers,body:'{'})).status,400);
+  assert.equal(calls.length,0);
+  assert.equal((await send('/v1/profile',{method:'POST',headers,body:'{}'})).status,204);
+  assert.equal(calls[0].url.pathname,'/rest/v1/rpc/save_traveller');
+  assert.equal(calls[0].options.redirect,'error');
+});

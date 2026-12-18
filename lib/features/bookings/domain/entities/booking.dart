@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 enum BookingStatus {
   /// A demo reservation saved on this device. Not a real reservation.
   confirmed,
+  requested,
   cancelled,
 }
 
@@ -177,11 +178,11 @@ class Booking {
   DateTime get departureDate => request.departureDate;
 
   bool isUpcoming(DateTime now) =>
-      status == BookingStatus.confirmed &&
+      status != BookingStatus.cancelled &&
       !departureDate.isBefore(DateTime(now.year, now.month, now.day));
 
   bool isPast(DateTime now) =>
-      status == BookingStatus.confirmed && !isUpcoming(now);
+      status != BookingStatus.cancelled && !isUpcoming(now);
 
   Booking copyWith({BookingStatus? status}) => Booking(
     id: id,

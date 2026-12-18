@@ -49,3 +49,13 @@ key.properties
 # Supabase CLI local state (generated; never commit)
 supabase/.temp/
 supabase/.branches/
+
+# Local credentials and database exports
+*.pem
+*.p12
+*.pfx
+*.dump
+*.backup
+*.sql.gz
+*.key
+service-account*.json

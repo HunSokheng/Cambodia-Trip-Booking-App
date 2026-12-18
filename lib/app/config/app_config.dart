@@ -44,8 +44,14 @@ class AppConfig {
 
   /// Fails fast on insecure configuration.
   void validate() {
-    if (apiBaseUrl.scheme != 'https') {
-      throw StateError('API_BASE_URL must use HTTPS (got "$apiBaseUrl").');
+    if (apiBaseUrl.scheme != 'https' ||
+        apiBaseUrl.host.isEmpty ||
+        apiBaseUrl.userInfo.isNotEmpty ||
+        apiBaseUrl.hasQuery ||
+        apiBaseUrl.hasFragment) {
+      throw StateError(
+        'API_BASE_URL must be HTTPS without credentials, query or fragment.',
+      );
     }
     if (isProduction && useMockData) {
       throw StateError('Production builds must not use mock data.');

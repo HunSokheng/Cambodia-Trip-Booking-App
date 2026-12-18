@@ -1,3 +1,5 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/providers/core_providers.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/localization/l10n.dart';
@@ -183,13 +185,14 @@ class BookingDetailsCard extends StatelessWidget {
 }
 
 /// Price breakdown with subtotal, service fee and total.
-class PriceSummaryCard extends StatelessWidget {
+class PriceSummaryCard extends ConsumerWidget {
   const PriceSummaryCard({required this.price, super.key});
 
   final PriceBreakdown price;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final demo = ref.watch(appConfigProvider).useMockData;
     final theme = Theme.of(context);
     final l10n = context.l10n;
     final formats = context.formats;
@@ -207,11 +210,12 @@ class PriceSummaryCard extends StatelessWidget {
               formats.usd(price.subtotal),
             ),
             const SizedBox(height: AppSpacing.sm),
-            _line(
-              context,
-              l10n.serviceFee((PriceBreakdown.serviceFeeRate * 100).round()),
-              formats.usd(price.serviceFee),
-            ),
+            if (demo)
+              _line(
+                context,
+                l10n.serviceFee((PriceBreakdown.serviceFeeRate * 100).round()),
+                formats.usd(price.serviceFee),
+              ),
             const Divider(height: AppSpacing.xl),
             Row(
               children: [
@@ -219,7 +223,7 @@ class PriceSummaryCard extends StatelessWidget {
                   child: Text(l10n.total, style: theme.textTheme.titleMedium),
                 ),
                 Text(
-                  formats.usd(price.total),
+                  formats.usd(demo ? price.total : price.subtotal),
                   style: theme.textTheme.titleLarge?.copyWith(
                     color: theme.colorScheme.primary,
                   ),

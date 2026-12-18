@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/network/live_api.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../trips/domain/entities/trip.dart';
 import '../data/booking_repository_impl.dart';
@@ -8,11 +9,13 @@ import '../domain/repositories/booking_repository.dart';
 import '../domain/usecases/booking_usecases.dart';
 
 final bookingRepositoryProvider = Provider<BookingRepository>(
-  (ref) => LocalBookingRepository(
-    ref.watch(secureStoreProvider),
-    clock: ref.watch(clockProvider),
-    latency: const Duration(milliseconds: 600),
-  ),
+  (ref) => !ref.watch(appConfigProvider).useMockData
+      ? ApiBookings(ref.watch(dioProvider))
+      : LocalBookingRepository(
+          ref.watch(secureStoreProvider),
+          clock: ref.watch(clockProvider),
+          latency: const Duration(milliseconds: 600),
+        ),
 );
 
 final createBookingProvider = Provider<CreateBooking>(

@@ -128,9 +128,13 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
           const SizedBox(height: AppSpacing.lg),
           NoticeBanner(
             icon: Icons.science_outlined,
-            message: l10n.demoStoredNotice,
+            message: booking.status == BookingStatus.requested
+                ? 'Requested · Unpaid'
+                : booking.reference.startsWith('REQ-')
+                ? l10n.statusCancelled
+                : l10n.demoStoredNotice,
           ),
-          if (state == BookingDisplayState.upcoming) ...[
+          if (booking.isUpcoming(ref.watch(clockProvider)())) ...[
             const SizedBox(height: AppSpacing.xl),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
