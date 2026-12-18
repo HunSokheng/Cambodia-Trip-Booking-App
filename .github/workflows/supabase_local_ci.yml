@@ -5,12 +5,14 @@ on:
     branches:
       - feature/supabase-backend
       - feature/production-booking-aba-khqr
+      - feature/aba-khqr-api-render
       - develop
   pull_request:
     branches:
       - main
       - develop
       - deploy/flutter-web-production
+      - feature/supabase-backend
 
 permissions:
   contents: read
