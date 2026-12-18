@@ -176,10 +176,18 @@ create policy "Users can remove their own favorites"
   using ((select auth.uid()) = user_id);
 
 -- Explicit table grants complement RLS. No anonymous profile/booking access.
+revoke all on public.profiles, public.booking_requests, public.favorites from anon;
+revoke insert, update, delete on public.destinations, public.trips from anon, authenticated;
+
 grant select on public.destinations, public.trips to anon, authenticated;
 grant select, insert, update on public.profiles to authenticated;
 grant select on public.booking_requests to authenticated;
 grant select, insert, delete on public.favorites to authenticated;
+
+-- Trusted server-side functions may perform validated booking/catalogue writes.
+-- Never expose the service_role key in Flutter or any other public client.
+grant all on public.profiles, public.destinations, public.trips,
+  public.booking_requests, public.favorites to service_role;
 
 comment on table public.destinations is
   'Destination catalogue. Only is_published rows are visible to app clients.';
