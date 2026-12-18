@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: cambodia-trip-booking-api
+    runtime: python
+    plan: starter
+    region: singapore
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health/ready
+    autoDeployTrigger: checksPass
+    preDeployCommand: alembic upgrade head
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: cambodia-trip-booking-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+
+databases:
+  - name: cambodia-trip-booking-db
+    databaseName: cambodia_trip
+    user: cambodia_trip_app
+    plan: basic-256mb
+    region: singapore
+    postgresMajorVersion: "18"
+    ipAllowList: []
