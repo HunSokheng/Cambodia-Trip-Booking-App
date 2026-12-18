@@ -41,3 +41,55 @@ Future<void> reviewAdminPayment(
     },
   );
 }
+
+final adminDestinationsProvider =
+    FutureProvider.autoDispose<List<Json>>((ref) async {
+      final response = await ref
+          .watch(dioProvider)
+          .get<List<dynamic>>('/v1/admin/destinations');
+      return (response.data ?? const [])
+          .map((row) => Map<String, dynamic>.from(row as Map<String, dynamic>))
+          .toList(growable: false);
+    });
+
+final adminTripsProvider =
+    FutureProvider.autoDispose<List<Json>>((ref) async {
+      final response = await ref
+          .watch(dioProvider)
+          .get<List<dynamic>>('/v1/admin/trips');
+      return (response.data ?? const [])
+          .map((row) => Map<String, dynamic>.from(row as Map<String, dynamic>))
+          .toList(growable: false);
+    });
+
+Future<void> saveAdminDestination(
+  Dio dio, {
+  String? id,
+  required Json data,
+}) async {
+  if (id == null) {
+    await dio.post<List<dynamic>>('/v1/admin/destinations', data: data);
+  } else {
+    await dio.patch<List<dynamic>>('/v1/admin/destinations/$id', data: data);
+  }
+}
+
+Future<void> deleteAdminDestination(Dio dio, String id) async {
+  await dio.delete<List<dynamic>>('/v1/admin/destinations/$id');
+}
+
+Future<void> saveAdminTrip(
+  Dio dio, {
+  String? id,
+  required Json data,
+}) async {
+  if (id == null) {
+    await dio.post<List<dynamic>>('/v1/admin/trips', data: data);
+  } else {
+    await dio.patch<List<dynamic>>('/v1/admin/trips/$id', data: data);
+  }
+}
+
+Future<void> deleteAdminTrip(Dio dio, String id) async {
+  await dio.delete<List<dynamic>>('/v1/admin/trips/$id');
+}

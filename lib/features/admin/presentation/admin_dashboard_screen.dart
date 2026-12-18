@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/localization/l10n.dart';
+import '../../../app/router/app_router.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../shared/widgets/common.dart';
@@ -195,6 +197,31 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                                 ),
                               ],
                             ),
+                          ),
+                        ),
+                      ),
+                      SectionHeader(title: l10n.adminCatalog),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+                        child: Card(
+                          child: ListTile(
+                            leading: const Icon(Icons.place_outlined),
+                            title: Text(l10n.adminDestinations),
+                            subtitle: Text(l10n.adminManageDestinations),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => context.push(AppRoutes.adminDestinations),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+                        child: Card(
+                          child: ListTile(
+                            leading: const Icon(Icons.tour_outlined),
+                            title: Text(l10n.adminTrips),
+                            subtitle: Text(l10n.adminManageTrips),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => context.push(AppRoutes.adminTrips),
                           ),
                         ),
                       ),
