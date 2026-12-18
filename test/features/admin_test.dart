@@ -50,19 +50,9 @@ void main() {
     expect(requests.single.path, '/v1/me/role');
   });
 
-  test('current role provider rejects an unknown role value', () async {
-    responses['/v1/me/role'] = 'superuser';
-    final container = ProviderContainer(
-      overrides: [dioProvider.overrideWithValue(dio)],
-    );
-    addTearDown(container.dispose);
-    final subscription = container.listen(currentUserRoleProvider, (_, _) {});
-    addTearDown(subscription.close);
-
-    await expectLater(
-      container.read(currentUserRoleProvider.future),
-      throwsA(isA<FormatException>()),
-    );
+  test('current role parser rejects an unknown role value', () {
+    expect(() => parseCurrentUserRole('superuser'), throwsFormatException);
+    expect(() => parseCurrentUserRole(null), throwsFormatException);
   });
 
   test('admin bookings provider maps production booking rows', () async {
