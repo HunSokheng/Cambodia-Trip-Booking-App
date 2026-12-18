@@ -11,7 +11,7 @@ try {
 } catch {
   throw new Error('SUPABASE_URL must be a valid HTTPS Supabase project URL');
 }
-if (base.protocol !== 'https:' || !/^[a-z0-9]+\.supabase\.co$/.test(base.hostname) || base.pathname !== '/' || base.search || base.hash || !key?.startsWith('sb_publishable_')) {
+if (base.protocol !== 'https:' || !/^[a-z0-9]+\\.supabase\\.co$/.test(base.hostname) || base.pathname !== '/' || base.search || base.hash || !key?.startsWith('sb_publishable_')) {
   throw new Error('Configure a valid SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY');
 }
 
@@ -46,17 +46,26 @@ export function api(upstream = fetch) {
   return createServer({requestTimeout: 15000, headersTimeout: 10000}, async (req, res) => {
     const id = randomUUID();
     const method = req.method === 'HEAD' ? 'GET' : req.method;
-    const route = method + ' ' + req.url;
+    let pathname;
+    try {
+      pathname = new URL(req.url, 'http://localhost').pathname;
+    } catch {
+      pathname = '';
+    }
+    // Match routes by pathname, not the raw URL, so harmless query strings
+    // do not turn valid API requests into false 404 responses.
+    const normalizedPath = pathname.length > 1 ? pathname.replace(/\\/+$/, '') : pathname;
+    const route = method + ' ' + normalizedPath;
     const path = routes.get(route);
     function send(code, body) {
-      console.info(JSON.stringify({id, code, route: path ? route : 'other'}));
+      console.info(JSON.stringify({id, code, route: path ? route : normalizedPath === '/' ? 'root' : 'other'}));
       res.writeHead(code, {
         'Content-Type':'application/json', 'Cache-Control':'no-store',
         'X-Content-Type-Options':'nosniff', 'X-Request-ID':id,
         'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'",
         'Strict-Transport-Security':'max-age=31536000', Vary:'Origin',
       });
-      res.end(JSON.stringify(body));
+      res.end(method === 'HEAD' || code === 204 ? undefined : JSON.stringify(body));
     }
     if (req.headers.origin) {
       if (!WEB_ORIGIN || WEB_ORIGIN !== req.headers.origin) return send(403,{error:'Origin denied'});
@@ -65,14 +74,21 @@ export function api(upstream = fetch) {
       res.setHeader('Access-Control-Allow-Methods','GET, POST, HEAD');
       if (method === 'OPTIONS') return send(204);
     }
+    if (method === 'GET' && normalizedPath === '/') {
+      return send(200, {
+        service: 'Cambodia Trip Booking API',
+        status: 'online',
+        health: '/health/live',
+      });
+    }
     if (route === 'GET /health/live') return send(200,{status:'alive'});
     if (!path) return send(404,{error:'Unknown route'});
-    const login = req.url === '/v1/login';
-    const logout = req.url === '/v1/logout';
+    const login = normalizedPath === '/v1/login';
+    const logout = normalizedPath === '/v1/logout';
     const headers = {apikey:key, 'Content-Type':'application/json'};
-    if (!login && (method === 'POST' || ['/v1/profile','/v1/bookings'].includes(req.url))) {
+    if (!login && (method === 'POST' || ['/v1/profile','/v1/bookings'].includes(normalizedPath))) {
       const token = req.headers.authorization;
-      if (!/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(token ?? '')) return send(401,{error:'Sign in required'});
+      if (!/^Bearer [\\w-]+\\.[\\w-]+\\.[\\w-]+$/.test(token ?? '')) return send(401,{error:'Sign in required'});
       headers.Authorization = token;
     }
     let body;
@@ -97,7 +113,7 @@ export function api(upstream = fetch) {
         return send(200,{access_token:data.access_token});
       }
       if (method === 'GET' && !Array.isArray(data)) throw Error();
-      send(200,req.url === '/health/ready' ? {status:'ready'} : data);
+      send(200,normalizedPath === '/health/ready' ? {status:'ready'} : data);
     } catch { send(503,{error:'Service unavailable'}); }
   });
 }
