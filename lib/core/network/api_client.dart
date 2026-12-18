@@ -17,6 +17,8 @@ Dio createDio(AppConfig config, TokenStore tokens) {
       receiveTimeout: config.receiveTimeout,
       contentType: Headers.jsonContentType,
       responseType: ResponseType.json,
+      // Do not forward Authorization headers through automatic redirects.
+      followRedirects: false,
     ),
   );
   dio.interceptors.addAll([
