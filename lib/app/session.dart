@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/network/live_api.dart';
 import '../core/providers/core_providers.dart';
 import '../features/bookings/presentation/bookings_providers.dart';
+import '../features/admin/data/admin_providers.dart';
 import '../features/profile/presentation/profile_providers.dart';
 
 final signedInProvider = AsyncNotifierProvider<Session, bool>(Session.new);
@@ -49,6 +50,7 @@ class Session extends AsyncNotifier<bool> {
       accessToken: response.data!['access_token'] as String,
       refreshToken: response.data!['refresh_token'] as String?,
     );
+    ref.invalidate(currentUserRoleProvider);
     state = const AsyncData(true);
   }
 
@@ -73,6 +75,7 @@ class Session extends AsyncNotifier<bool> {
       accessToken: accessToken,
       refreshToken: response.data?['refresh_token'] as String?,
     );
+    ref.invalidate(currentUserRoleProvider);
     state = const AsyncData(true);
     return true;
   }
@@ -85,6 +88,7 @@ class Session extends AsyncNotifier<bool> {
     }
     await ref.read(tokenStoreProvider).clear();
     state = const AsyncData(false);
+    ref.invalidate(currentUserRoleProvider);
     ref.invalidate(bookingDraftProvider);
     ref.invalidate(bookingsProvider);
     ref.invalidate(profileProvider);
