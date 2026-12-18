@@ -5,6 +5,16 @@ create schema if not exists private;
 revoke all on schema private from public, anon;
 grant usage on schema private to authenticated, service_role;
 
+-- This platform-installed event trigger should execute only as a DDL hook,
+-- never as a callable Data API function.
+do $
+begin
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    execute 'revoke all on function public.rls_auto_enable() from public, anon, authenticated';
+  end if;
+end;
+$;
+
 create table private.user_roles (
   user_id uuid primary key references auth.users(id) on delete cascade,
   role text not null check (role in ('owner', 'admin')),
@@ -58,7 +68,7 @@ create unique index booking_payment_reference_unique
 
 -- Correct the existing RPC: server-side price remains authoritative, empty
 -- weekday arrays mean no weekday restriction, and NULL notes are normalized.
-create or replace function public.request_trip(
+create or replace function private.request_trip_core(
   p_trip text,
   p_date date,
   p_count integer,
@@ -147,7 +157,66 @@ begin
 
   return result;
 end;
-$$;
+$;
+
+revoke all on function private.request_trip_core(text, date, integer, numeric, text, text, text, text)
+  from public, anon;
+grant execute on function private.request_trip_core(text, date, integer, numeric, text, text, text, text)
+  to authenticated;
+
+-- Keep the PostgREST entry point SECURITY INVOKER. The privileged core lives
+-- in the non-exposed private schema and checks auth.uid() itself.
+create or replace function public.request_trip(
+  p_trip text, p_date date, p_count integer, p_price numeric,
+  p_name text, p_email text, p_phone text, p_notes text
+)
+returns public.booking_requests
+language sql
+security invoker
+set search_path = ''
+as $
+  select private.request_trip_core(
+    p_trip, p_date, p_count, p_price, p_name, p_email, p_phone, p_notes
+  );
+$;
+revoke all on function public.request_trip(text, date, integer, numeric, text, text, text, text)
+  from public, anon;
+grant execute on function public.request_trip(text, date, integer, numeric, text, text, text, text)
+  to authenticated;
+
+-- Cancellation uses the same private-core/public-invoker pattern.
+create or replace function private.cancel_trip_request_core(p_id uuid)
+returns public.booking_requests
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  result public.booking_requests;
+begin
+  update public.booking_requests
+  set status = 'cancelled', updated_at = now()
+  where id = p_id
+    and user_id = (select auth.uid())
+    and status = 'requested'
+    and departure_date > (now() at time zone 'Asia/Phnom_Penh')::date
+  returning * into strict result;
+  return result;
+end;
+$;
+revoke all on function private.cancel_trip_request_core(uuid) from public, anon;
+grant execute on function private.cancel_trip_request_core(uuid) to authenticated;
+
+create or replace function public.cancel_trip_request(p_id uuid)
+returns public.booking_requests
+language sql
+security invoker
+set search_path = ''
+as $
+  select private.cancel_trip_request_core(p_id);
+$;
+revoke all on function public.cancel_trip_request(uuid) from public, anon;
+grant execute on function public.cancel_trip_request(uuid) to authenticated;
 
 -- Users may submit only an ABA KHQR transaction reference for their own
 -- requested booking. They cannot mark their own payment verified.
