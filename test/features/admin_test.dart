@@ -89,4 +89,88 @@ void main() {
       'p_note': '',
     });
   });
+
+  test('admin catalog providers read protected destination and trip lists', () async {
+    responses['/v1/admin/destinations'] = [
+      {'id': 'angkor_wat', 'name': 'Angkor Wat'},
+    ];
+    responses['/v1/admin/trips'] = [
+      {'id': 'angkor_sunrise', 'title': 'Angkor Sunrise'},
+    ];
+    final container = ProviderContainer(
+      overrides: [dioProvider.overrideWithValue(dio)],
+    );
+    addTearDown(container.dispose);
+
+    final destinations = await container.read(adminDestinationsProvider.future);
+    final trips = await container.read(adminTripsProvider.future);
+    expect(destinations.single['id'], 'angkor_wat');
+    expect(trips.single['id'], 'angkor_sunrise');
+    expect(requests.map((request) => request.path), [
+      '/v1/admin/destinations',
+      '/v1/admin/trips',
+    ]);
+  });
+
+  test('admin catalog mutations use the authenticated CRUD endpoints', () async {
+    for (final path in [
+      '/v1/admin/destinations',
+      '/v1/admin/destinations/angkor_wat',
+      '/v1/admin/destinations/koh_rong',
+      '/v1/admin/trips',
+      '/v1/admin/trips/angkor_sunrise',
+    ]) {
+      responses[path] = [
+        {'id': path.split('/').last},
+      ];
+    }
+
+    final destination = {
+      'id': 'koh_rong',
+      'name': 'Koh Rong',
+      'province': 'Preah Sihanouk',
+      'category': 'beaches',
+    };
+    await saveAdminDestination(dio, data: destination);
+    await saveAdminDestination(
+      dio,
+      id: 'angkor_wat',
+      data: {'name': 'Angkor Wat'},
+    );
+    await deleteAdminDestination(dio, 'koh_rong');
+
+    final trip = {
+      'id': 'angkor_sunrise',
+      'destination_id': 'angkor_wat',
+      'title': 'Angkor Sunrise',
+      'price_per_person': 45,
+      'duration_days': 1,
+      'max_group_size': 10,
+    };
+    await saveAdminTrip(dio, data: trip);
+    await saveAdminTrip(
+      dio,
+      id: 'angkor_sunrise',
+      data: {'status': 'published'},
+    );
+    await deleteAdminTrip(dio, 'angkor_sunrise');
+
+    expect(requests.map((request) => request.method), [
+      'POST',
+      'PATCH',
+      'DELETE',
+      'POST',
+      'PATCH',
+      'DELETE',
+    ]);
+    expect(requests.map((request) => request.path), [
+      '/v1/admin/destinations',
+      '/v1/admin/destinations/angkor_wat',
+      '/v1/admin/destinations/koh_rong',
+      '/v1/admin/trips',
+      '/v1/admin/trips/angkor_sunrise',
+      '/v1/admin/trips/angkor_sunrise',
+    ]);
+  });
+
 }
