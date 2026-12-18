@@ -6,6 +6,8 @@ import '../../../app/theme/app_tokens.dart';
 import '../../../shared/widgets/common.dart';
 import '../data/admin_providers.dart';
 
+typedef AdminBooking = Map<String, dynamic>;
+
 class AdminDashboardScreen extends ConsumerStatefulWidget {
   const AdminDashboardScreen({super.key});
 
@@ -17,7 +19,7 @@ class AdminDashboardScreen extends ConsumerStatefulWidget {
 class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   final Set<String> _busyBookings = {};
 
-  Future<void> _review(Json booking, bool approved) async {
+  Future<void> _review(AdminBooking booking, bool approved) async {
     final l10n = context.l10n;
     final bookingId = booking['id'] as String? ?? '';
     if (bookingId.isEmpty || _busyBookings.contains(bookingId)) return;
@@ -266,7 +268,7 @@ class _BookingCard extends StatelessWidget {
     required this.onReject,
   });
 
-  final Json booking;
+  final AdminBooking booking;
   final bool busy;
   final VoidCallback onApprove;
   final VoidCallback onReject;
