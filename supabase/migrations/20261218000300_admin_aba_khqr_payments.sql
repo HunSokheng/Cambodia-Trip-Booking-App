@@ -7,7 +7,7 @@ grant usage on schema private to authenticated, service_role;
 
 -- This platform-installed event trigger should execute only as a DDL hook,
 -- never as a callable Data API function.
-do $
+do $rls_revoke$
 begin
   if to_regprocedure('public.rls_auto_enable()') is not null then
     execute 'revoke all on function public.rls_auto_enable() from public, anon, authenticated';
