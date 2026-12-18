@@ -23,8 +23,8 @@ They are not confirmed reservations and no payment is taken. An
 - `POST /v1/bookings`, `GET /v1/bookings`,
   `POST /v1/bookings/{id}/cancel`.
 
-Interactive API documentation is available at `/docs` in non-production
-environments; FastAPI's schema endpoints remain enabled in this initial slice.
+Interactive API documentation and OpenAPI schema are available only in non-production
+environments. They are disabled in production.
 
 ## Before accepting real customers
 
