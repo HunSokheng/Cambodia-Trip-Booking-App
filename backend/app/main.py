@@ -21,7 +21,14 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(\n    title=settings.app_name,\n    version="0.1.0",\n    lifespan=lifespan,\n    docs_url=None if settings.environment == "production" else "/docs",\n    redoc_url=None if settings.environment == "production" else "/redoc",\n    openapi_url=None if settings.environment == "production" else "/openapi.json",\n)
+app = FastAPI(
+    title=settings.app_name,
+    version="0.1.0",
+    lifespan=lifespan,
+    docs_url=None if settings.environment == "production" else "/docs",
+    redoc_url=None if settings.environment == "production" else "/redoc",
+    openapi_url=None if settings.environment == "production" else "/openapi.json",
+)
 if settings.cors_origin_list:
     app.add_middleware(
         CORSMiddleware,
