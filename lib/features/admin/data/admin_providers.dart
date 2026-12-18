@@ -4,13 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/live_api.dart';
 import '../../../core/providers/core_providers.dart';
 
-final currentUserRoleProvider = FutureProvider<String>((ref) async {
-  final response = await ref.watch(dioProvider).get<String>('/v1/me/role');
-  final role = response.data?.trim();
+String parseCurrentUserRole(String? value) {
+  final role = value?.trim();
   if (role == null || !const {'owner', 'admin', 'traveller'}.contains(role)) {
     throw const FormatException('The server returned an invalid account role.');
   }
   return role;
+}
+
+final currentUserRoleProvider = FutureProvider<String>((ref) async {
+  final response = await ref.watch(dioProvider).get<String>('/v1/me/role');
+  return parseCurrentUserRole(response.data);
 });
 
 final adminBookingsProvider =
