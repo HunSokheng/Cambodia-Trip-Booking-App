@@ -34,6 +34,15 @@ Never send the keystore, passwords or signing credentials in chat, issues,
 pull requests or CI logs. For CI release signing, use encrypted repository or
 environment secrets and materialize the keystore only inside the runner.
 
+## Android platform hardening
+
+The release manifest explicitly allows network access for the API client, blocks
+cleartext HTTP traffic, and disables Android app-data backup and device
+transfer. This avoids exporting locally stored profile and booking-contact
+records to cloud backup or device migration. If product requirements later
+need user data migration, design an authenticated, encrypted export/import
+flow rather than enabling raw app-data backup.
+
 ## Production API configuration
 
 `env/prod.json` intentionally contains a reserved placeholder hostname until
