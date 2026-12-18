@@ -56,3 +56,26 @@ test('only expected origins and signed-in requests reach write routes',async t=>
   assert.equal(calls[0].url.pathname,'/rest/v1/rpc/save_traveller');
   assert.equal(calls[0].options.redirect,'error');
 });
+
+
+test('booking payment and admin endpoints require a bearer token and call fixed RPCs',async t=>{
+  const calls=[];
+  const server=api(async(url,options)=>{
+    calls.push({url,options});
+    return Response.json({id:'booking-1',payment_status:'pending'});
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  const send=(path,params={})=>fetch('http://127.0.0.1:'+server.address().port+path,params);
+  assert.equal((await send('/v1/admin/bookings')).status,401);
+  assert.equal((await send('/v1/bookings/payment',{method:'POST',headers:{'content-type':'application/json'},body:'{}'})).status,401);
+  const headers={authorization:'Bearer a.b.c','content-type':'application/json'};
+  assert.equal((await send('/v1/bookings/payment',{method:'POST',headers,body:JSON.stringify({p_booking_id:'booking-1',p_reference:'ABA-123456'})})).status,200);
+  assert.equal(calls.at(-1).url.pathname,'/rest/v1/rpc/submit_aba_payment');
+  assert.deepEqual(JSON.parse(calls.at(-1).options.body),{p_booking_id:'booking-1',p_reference:'ABA-123456'});
+  assert.equal((await send('/v1/admin/bookings')).status,401);
+  assert.equal((await send('/v1/admin/bookings',{headers})).status,200);
+  assert.equal(calls.at(-1).url.pathname,'/rest/v1/booking_requests');
+  assert.equal((await send('/v1/admin/bookings/payment',{method:'POST',headers,body:JSON.stringify({p_booking_id:'booking-1',p_approved:true,p_note:''})})).status,200);
+  assert.equal(calls.at(-1).url.pathname,'/rest/v1/rpc/admin_review_payment');
+});
