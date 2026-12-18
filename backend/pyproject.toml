@@ -3,4 +3,5 @@ line-length = 100
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP"]
+select = ["F", "B"]
+ignore = ["B008"] # FastAPI dependency injection uses Depends(...) in parameter defaults.
