@@ -13,7 +13,6 @@ on:
       - "android/**"
       - "ios/**"
       - "web/**"
-      - ".github/workflows/flutter_ci.yml"
   pull_request:
     paths:
       - "lib/**"
