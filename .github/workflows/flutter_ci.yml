@@ -2,8 +2,30 @@ name: Flutter CI
 
 on:
   push:
-    branches: [main, develop, 'feature/**']
+    branches: [main, develop, feature/production-booking-aba-khqr]
+    paths:
+      - "lib/**"
+      - "test/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - "analysis_options.yaml"
+      - "assets/**"
+      - "android/**"
+      - "ios/**"
+      - "web/**"
   pull_request:
+    branches: [deploy/flutter-web-production]
+    paths:
+      - "lib/**"
+      - "test/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - "analysis_options.yaml"
+      - "assets/**"
+      - "android/**"
+      - "ios/**"
+      - "web/**"
+      - ".github/workflows/flutter_ci.yml"
 
 permissions:
   contents: read

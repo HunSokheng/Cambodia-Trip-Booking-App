@@ -4,11 +4,15 @@ on:
   push:
     branches:
       - feature/supabase-backend
+      - feature/production-booking-aba-khqr
+      - feature/aba-khqr-api-render
       - develop
   pull_request:
     branches:
       - main
       - develop
+      - deploy/flutter-web-production
+      - feature/supabase-backend
 
 permissions:
   contents: read
@@ -23,9 +27,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up Supabase CLI
-        uses: supabase/setup-cli@v1
+        uses: supabase/setup-cli@v3
         with:
-          version: latest
+          version: 3.7.0
 
       - name: Show CLI version
         run: supabase --version
@@ -39,6 +43,10 @@ jobs:
       - name: Verify migration history
         run: supabase migration list --local
 
+      - name: Run database security tests
+        run: supabase test db
+
       - name: Stop local Supabase stack
         if: always()
+        continue-on-error: true
         run: supabase stop --no-backup
