@@ -32,10 +32,6 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Print canonical formatting for changed files
-        run: dart format --output=show lib/core/logging/app_logger.dart test/core/core_test.dart
-        continue-on-error: true
-
       - name: Check formatting
         run: dart format --output=none --set-exit-if-changed lib test
 
