@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/localization/l10n.dart';
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/providers/core_providers.dart';
 import '../../../shared/widgets/common.dart';
 import '../data/admin_providers.dart';
 
@@ -48,10 +49,11 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     setState(() => _busyBookings.add(bookingId));
     try {
       await reviewAdminPayment(
-        ref,
+        ref.read(dioProvider),
         bookingId: bookingId,
         approved: approved,
       );
+      ref.invalidate(adminBookingsProvider);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
