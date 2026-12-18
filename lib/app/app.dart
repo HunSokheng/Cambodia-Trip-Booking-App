@@ -32,7 +32,9 @@ class CambodiaTripApp extends ConsumerWidget {
       if (session.isLoading) {
         return MaterialApp(
           theme: AppTheme.light(),
-          home: const Scaffold(body: Center(child: CircularProgressIndicator())),
+          home: const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          ),
         );
       }
       if (session.value != true) {
