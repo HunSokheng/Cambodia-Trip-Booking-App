@@ -4,11 +4,13 @@ on:
   push:
     branches:
       - feature/supabase-backend
+      - feature/production-booking-aba-khqr
       - develop
   pull_request:
     branches:
       - main
       - develop
+      - deploy/flutter-web-production
 
 permissions:
   contents: read
@@ -38,6 +40,9 @@ jobs:
 
       - name: Verify migration history
         run: supabase migration list --local
+
+      - name: Run database security tests
+        run: supabase test db
 
       - name: Stop local Supabase stack
         if: always()
