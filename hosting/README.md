@@ -24,3 +24,19 @@ Mobile sessions require a new sign-in after restart or expiry.
 Use the deployment gates in [the audit](../docs/deployment-audit.md).
 The Blueprint targets the Supabase branch. The separate Python backend's
 Alembic migrations are incompatible with this database.
+
+
+## Booking and payment endpoints
+
+- `POST /v1/bookings`: creates a booking request. The database calculates the
+  authoritative price and total; a request is not yet a confirmed operator
+  reservation.
+- `POST /v1/bookings/payment`: customer submits an ABA KHQR transaction
+  reference. The booking payment becomes `pending`, never verified automatically.
+- `GET /v1/admin/bookings`: Owner/Admin-only booking list, enforced by database RLS.
+- `POST /v1/admin/bookings/payment`: Owner/Admin-only payment review. The admin
+  must first verify the transaction in ABA Merchant App.
+
+See [the ABA KHQR workflow](../docs/aba-khqr-manual-payment.md) for role setup
+and operational steps. The first Owner must be assigned through the Supabase SQL
+Editor after the corresponding Auth account exists.
