@@ -39,22 +39,15 @@ abstract final class AppLogger {
     Object? error,
     StackTrace? stackTrace,
     Map<String, Object?>? data,
-  }) => _log(
-    LogLevel.error,
-    event,
-    {
-      ...?data,
-      if (error != null) 'errorType': error.runtimeType.toString(),
-    },
-    stackTrace,
-  );
+  }) => _log(LogLevel.error, event, {
+    ...?data,
+    if (error != null) 'errorType': error.runtimeType.toString(),
+  }, stackTrace);
 
   /// Returns a copy of [data] with sensitive values masked recursively.
   static Map<String, Object?> redact(Map<String, Object?> data) => {
     for (final entry in data.entries)
-      entry.key: _isSensitive(entry.key)
-          ? '***'
-          : _redactValue(entry.value),
+      entry.key: _isSensitive(entry.key) ? '***' : _redactValue(entry.value),
   };
 
   static Object? _redactValue(Object? value) {
