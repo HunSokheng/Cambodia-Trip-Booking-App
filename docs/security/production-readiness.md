@@ -60,7 +60,7 @@ flutter build apk --debug
 
 The GitHub Actions workflow runs formatting, static analysis, unit/widget tests,
 Chrome widget tests, a staging-configured web build, an Android debug build,
-and a Gitleaks secret scan for changes pushed to the maintained branches and
+a Gitleaks secret scan, and an OSV-Scanner vulnerability scan of the Dart lockfile for changes pushed to the maintained branches and
 for pull requests targeting `main`.
 
 ## Before production approval
