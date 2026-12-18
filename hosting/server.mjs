@@ -34,7 +34,7 @@ export function api(upstream=fetch) {
   if(route==='GET /health/live')return send(200,{status:'alive'});
   if(!path)return send(404,{error:'Unknown route'});
   const login=req.url==='/v1/login', logout=req.url==='/v1/logout', headers={apikey:key,'Content-Type':'application/json'};
-  if(!login&&(method==='POST'||['/v1/profile','/v1/bookings'].includes(req.url))){const token=req.headers.authorization;if(!/^Bearer [\\w-]+\\.[\\w-]+\\.[\\w-]+$/.test(token??''))return send(401,{error:'Sign in required'});headers.Authorization=token;}
+  if(!login&&(method==='POST'||['/v1/profile','/v1/bookings'].includes(req.url))){const token=req.headers.authorization;if(!/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(token??''))return send(401,{error:'Sign in required'});headers.Authorization=token;}
   let body;
   if(method==='POST'&&!logout){try{const data=await readBody(req);if(login&&(typeof data.email!=='string'||typeof data.password!=='string'))throw Error();body=JSON.stringify(login?{email:data.email,password:data.password}:data);}catch{return send(400,{error:'Invalid input'});}}
   try{const url=new URL((login||logout?'/auth/v1/':'/rest/v1/')+path,base);const response=await upstream(url,{method,headers,body,redirect:'error',signal:AbortSignal.timeout(7000)});if(!response.ok){const code=[400,401,403,409,422,429].includes(response.status)?response.status:503;return send(code,{error:'Request unsuccessful'});}if(logout||path==='rpc/save_traveller')return send(204);const data=await response.json();if(login){if(!data.access_token)throw Error();return send(200,{access_token:data.access_token});}if(method==='GET'&&!Array.isArray(data))throw Error();send(200,req.url==='/health/ready'?{status:'ready'}:data);}catch{send(503,{error:'Service unavailable'});}
