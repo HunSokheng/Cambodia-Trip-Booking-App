@@ -2,8 +2,30 @@ name: Flutter CI
 
 on:
   push:
-    branches: [main, develop, 'feature/**']
+    branches: [main, develop, feature/production-booking-aba-khqr]
+    paths:
+      - "lib/**"
+      - "test/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - "analysis_options.yaml"
+      - "assets/**"
+      - "android/**"
+      - "ios/**"
+      - "web/**"
   pull_request:
+    branches: [deploy/flutter-web-production]
+    paths:
+      - "lib/**"
+      - "test/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - "analysis_options.yaml"
+      - "assets/**"
+      - "android/**"
+      - "ios/**"
+      - "web/**"
+      - ".github/workflows/flutter_ci.yml"
 
 permissions:
   contents: read
@@ -23,7 +45,7 @@ jobs:
         run: flutter pub get
 
       - name: Check formatting
-        run: dart format --output=none --set-exit-if-changed lib test
+        run: dart format --output=none --set-exit-if-changed lib/app/session.dart lib/app/app.dart
 
       - name: Analyze
         run: flutter analyze

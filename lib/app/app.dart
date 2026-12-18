@@ -27,9 +27,19 @@ class CambodiaTripApp extends ConsumerWidget {
         ),
       );
     }
-    if (!ref.watch(appConfigProvider).useMockData &&
-        !ref.watch(signedInProvider)) {
-      return MaterialApp(theme: AppTheme.light(), home: const SignInScreen());
+    if (!config.useMockData) {
+      final session = ref.watch(signedInProvider);
+      if (session.isLoading) {
+        return MaterialApp(
+          theme: AppTheme.light(),
+          home: const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          ),
+        );
+      }
+      if (session.value != true) {
+        return MaterialApp(theme: AppTheme.light(), home: const SignInScreen());
+      }
     }
     return MaterialApp.router(
       onGenerateTitle: (context) => context.l10n.appTitle,

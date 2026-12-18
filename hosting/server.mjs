@@ -26,9 +26,14 @@ const routes = new Map([
   ['GET /v1/profile', 'profiles?select=display_name,phone,contact_email,home_country'],
   ['POST /v1/profile', 'rpc/save_traveller'],
   ['GET /v1/bookings', 'booking_requests?order=created_at.desc'],
+  ['GET /v1/admin/bookings', 'booking_requests?order=created_at.desc'],
   ['POST /v1/bookings', 'rpc/request_trip'],
+  ['POST /v1/bookings/payment', 'rpc/submit_aba_payment'],
+  ['POST /v1/admin/bookings/payment', 'rpc/admin_review_payment'],
   ['POST /v1/bookings/cancel', 'rpc/cancel_trip_request'],
   ['POST /v1/login', 'token?grant_type=password'],
+  ['POST /v1/register', 'signup'],
+  ['POST /v1/refresh', 'token?grant_type=refresh_token'],
   ['POST /v1/logout', 'logout?scope=local'],
 ]);
 
@@ -91,9 +96,11 @@ export function api(upstream = fetch) {
     if (route === 'GET /health/live') return send(200,{status:'alive'});
     if (!path) return send(404,{error:'Unknown route'});
     const login = normalizedPath === '/v1/login';
+    const register = normalizedPath === '/v1/register';
+    const refresh = normalizedPath === '/v1/refresh';
     const logout = normalizedPath === '/v1/logout';
     const headers = {apikey:key, 'Content-Type':'application/json'};
-    if (!login && (method === 'POST' || ['/v1/profile','/v1/bookings'].includes(normalizedPath))) {
+    if (!login && !register && !refresh && (method === 'POST' || ['/v1/profile','/v1/bookings'].includes(normalizedPath) || normalizedPath.startsWith('/v1/admin/'))) {
       const token = req.headers.authorization;
       const bearer = token?.startsWith('Bearer ') ? token.slice(7) : '';
       const parts = bearer.split('.');
@@ -106,12 +113,14 @@ export function api(upstream = fetch) {
     if (method === 'POST' && !logout) {
       try {
         const data = await readBody(req);
-        if (login && (typeof data.email !== 'string' || typeof data.password !== 'string')) throw Error();
-        body = JSON.stringify(login ? {email:data.email,password:data.password} : data);
+        if ((login || register) && (typeof data.email !== 'string' || typeof data.password !== 'string')) throw Error();
+        if (register && (typeof data.fullName !== 'string' || data.fullName.trim().length < 2 || data.fullName.length > 120)) throw Error();
+        if (refresh && (typeof data.refresh_token !== 'string' || data.refresh_token.length < 20 || data.refresh_token.length > 4096)) throw Error();
+        body = JSON.stringify(login ? {email:data.email,password:data.password} : register ? {email:data.email,password:data.password,data:{full_name:data.fullName.trim()}} : data);
       } catch { return send(400,{error:'Invalid input'}); }
     }
     try {
-      const url = new URL((login || logout ? '/auth/v1/' : '/rest/v1/') + path, base);
+      const url = new URL((login || register || refresh || logout ? '/auth/v1/' : '/rest/v1/') + path, base);
       const response = await upstream(url,{method,headers,body,redirect:'error',signal:AbortSignal.timeout(7000)});
       if (!response.ok) {
         const code = [400,401,403,409,422,429].includes(response.status) ? response.status : 503;
@@ -119,9 +128,12 @@ export function api(upstream = fetch) {
       }
       if (logout || path === 'rpc/save_traveller') return send(204);
       const data = await response.json();
-      if (login) {
-        if (!data.access_token) throw Error();
-        return send(200,{access_token:data.access_token});
+      if (login || register || refresh) {
+        if (!data.access_token) {
+          if (register) return send(202,{requires_email_confirmation:true});
+          throw Error();
+        }
+        return send(200,{access_token:data.access_token,refresh_token:data.refresh_token ?? null});
       }
       if (method === 'GET' && !Array.isArray(data)) throw Error();
       send(200,normalizedPath === '/health/ready' ? {status:'ready'} : data);

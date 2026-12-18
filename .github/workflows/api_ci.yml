@@ -1,0 +1,38 @@
+name: Booking API CI
+
+on:
+  push:
+    branches:
+      - feature/production-booking-aba-khqr
+      - feature/aba-khqr-api-render
+      - feature/supabase-backend
+    paths:
+      - "hosting/**"
+      - "supabase/**"
+      - "docs/aba-khqr-manual-payment.md"
+      - ".github/workflows/api_ci.yml"
+  pull_request:
+    branches:
+      - deploy/flutter-web-production
+      - feature/supabase-backend
+    paths:
+      - "hosting/**"
+      - "supabase/**"
+      - "docs/aba-khqr-manual-payment.md"
+      - ".github/workflows/api_ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check API syntax
+        run: node --check hosting/server.mjs
+      - name: Run API regression tests
+        run: node --test hosting/server.test.mjs
