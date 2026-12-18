@@ -80,13 +80,14 @@ class _DestinationAdminFormState extends State<DestinationAdminForm> {
     int lines = 1,
     String? helper,
     bool required = false,
+    String? Function(String?)? validator,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: AppSpacing.md),
     child: TextFormField(
       controller: _fields[key],
       maxLines: lines,
       decoration: InputDecoration(labelText: label, helperText: helper),
-      validator: required ? _required : null,
+      validator: validator ?? (required ? _required : null),
     ),
   );
 
@@ -146,7 +147,19 @@ class _DestinationAdminFormState extends State<DestinationAdminForm> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (!editing)
-                  _field('id', 'ID', helper: l10n.adminSlugHint, required: true),
+                  _field(
+                    'id',
+                    'ID',
+                    helper: l10n.adminSlugHint,
+                    required: true,
+                    validator: (value) {
+                      if (_required(value) != null) return _required(value);
+                      return RegExp(r'^[a-z0-9][a-z0-9_-]{0,79}$')
+                              .hasMatch(value!.trim())
+                          ? null
+                          : l10n.adminSlugHint;
+                    },
+                  ),
                 _field('name', l10n.adminName, required: true),
                 _field('khmer_name', l10n.adminKhmerName),
                 _field('province', l10n.adminProvince, required: true),
@@ -267,7 +280,10 @@ class _TripAdminFormState extends State<TripAdminForm> {
         text: const JsonEncoder.withIndent('  ').convert(itinerary),
       ),
     };
-    _destinationId = row['destination_id']?.toString();
+    final selectedDestination = row['destination_id']?.toString();
+    _destinationId = widget.destinations.any((item) => item['id'] == selectedDestination)
+        ? selectedDestination
+        : null;
     _currency = row['currency']?.toString() ?? 'USD';
     _status = row['status']?.toString() ?? 'draft';
     _weekdays = (row['departure_weekdays'] is List
@@ -299,6 +315,7 @@ class _TripAdminFormState extends State<TripAdminForm> {
     String? helper,
     bool required = false,
     TextInputType? keyboardType,
+    String? Function(String?)? validator,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: AppSpacing.md),
     child: TextFormField(
@@ -306,7 +323,7 @@ class _TripAdminFormState extends State<TripAdminForm> {
       maxLines: lines,
       keyboardType: keyboardType,
       decoration: InputDecoration(labelText: label, helperText: helper),
-      validator: required ? _required : null,
+      validator: validator ?? (required ? _required : null),
     ),
   );
 
@@ -400,7 +417,19 @@ class _TripAdminFormState extends State<TripAdminForm> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (!editing)
-                  _field('id', 'ID', helper: l10n.adminSlugHint, required: true),
+                  _field(
+                    'id',
+                    'ID',
+                    helper: l10n.adminSlugHint,
+                    required: true,
+                    validator: (value) {
+                      if (_required(value) != null) return _required(value);
+                      return RegExp(r'^[a-z0-9][a-z0-9_-]{0,79}$')
+                              .hasMatch(value!.trim())
+                          ? null
+                          : l10n.adminSlugHint;
+                    },
+                  ),
                 DropdownButtonFormField<String>(
                   initialValue: _destinationId,
                   decoration: InputDecoration(labelText: l10n.adminDestination),
@@ -426,6 +455,13 @@ class _TripAdminFormState extends State<TripAdminForm> {
                         l10n.adminPrice,
                         required: true,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        validator: (value) {
+                          if (_required(value) != null) return _required(value);
+                          final number = double.tryParse(value!.trim());
+                          return number != null && number >= 0
+                              ? null
+                              : l10n.adminFormRequired;
+                        },
                       ),
                     ),
                     const SizedBox(width: AppSpacing.md),
@@ -452,6 +488,13 @@ class _TripAdminFormState extends State<TripAdminForm> {
                         l10n.adminDurationDays,
                         required: true,
                         keyboardType: TextInputType.number,
+                        validator: (value) {
+                          if (_required(value) != null) return _required(value);
+                          final number = int.tryParse(value!.trim());
+                          return number != null && number >= 1 && number <= 365
+                              ? null
+                              : l10n.adminFormRequired;
+                        },
                       ),
                     ),
                     const SizedBox(width: AppSpacing.md),
@@ -492,6 +535,13 @@ class _TripAdminFormState extends State<TripAdminForm> {
                   l10n.adminGroupLimit,
                   required: true,
                   keyboardType: TextInputType.number,
+                  validator: (value) {
+                    if (_required(value) != null) return _required(value);
+                    final number = int.tryParse(value!.trim());
+                    return number != null && number >= 1 && number <= 100
+                        ? null
+                        : l10n.adminFormRequired;
+                  },
                 ),
                 _field('host_name', l10n.adminHostName),
                 _field('host_bio', l10n.adminHostBio, lines: 2),
