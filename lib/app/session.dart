@@ -23,7 +23,9 @@ class Session extends AsyncNotifier<bool> {
         data: {'refresh_token': refreshToken},
       );
       final accessToken = response.data?['access_token'] as String?;
-      if (accessToken == null || accessToken.isEmpty) throw StateError('Invalid session');
+      if (accessToken == null || accessToken.isEmpty) {
+        throw StateError('Invalid session');
+      }
       await tokens.save(
         accessToken: accessToken,
         refreshToken: response.data?['refresh_token'] as String?,
@@ -118,7 +120,8 @@ class _SignInState extends ConsumerState<SignInScreen> {
       message = null;
     });
     try {
-      if (!email.text.contains('@') || password.text.isEmpty ||
+      if (!email.text.contains('@') ||
+          password.text.isEmpty ||
           (registering && fullName.text.trim().length < 2)) {
         throw const FormatException();
       }
@@ -129,7 +132,8 @@ class _SignInState extends ConsumerState<SignInScreen> {
         if (!signedIn && mounted) {
           setState(() {
             busy = false;
-            message = 'Account created. Check your email to confirm, then sign in.';
+            message =
+              'Account created. Check your email to confirm, then sign in.';
           });
         }
       } else {
@@ -173,7 +177,9 @@ class _SignInState extends ConsumerState<SignInScreen> {
                 decoration: const InputDecoration(labelText: 'Password'),
               ),
               if (failed)
-                const Text('Authentication failed. Check your details and connection.'),
+                const Text(
+                  'Authentication failed. Check your details and connection.',
+                ),
               if (message != null) Text(message!),
               const SizedBox(height: 20),
               if (busy)
@@ -189,7 +195,11 @@ class _SignInState extends ConsumerState<SignInScreen> {
                   failed = false;
                   message = null;
                 }),
-                child: Text(registering ? 'Already have an account? Sign in' : 'Create an account'),
+                child: Text(
+                  registering
+                      ? 'Already have an account? Sign in'
+                      : 'Create an account',
+                ),
               ),
             ],
           ),
