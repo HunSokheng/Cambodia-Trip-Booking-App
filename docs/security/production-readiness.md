@@ -34,6 +34,15 @@ Never send the keystore, passwords or signing credentials in chat, issues,
 pull requests or CI logs. For CI release signing, use encrypted repository or
 environment secrets and materialize the keystore only inside the runner.
 
+## API request and token protection
+
+The shared Dio client now permits HTTPS requests only to the configured API
+origin. The bearer-token interceptor independently checks that same origin
+before attaching a token, and automatic redirects are disabled so credentials
+are not forwarded through an unreviewed redirect. HTTP logs contain method and
+status only; URL paths, headers, query parameters and request/response bodies
+are excluded because they can contain personal data.
+
 ## Android platform hardening
 
 The release manifest explicitly allows network access for the API client, blocks
