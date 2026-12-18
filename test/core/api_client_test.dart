@@ -1,4 +1,5 @@
 import 'package:cambodia_trip_booking/core/errors/app_exception.dart';
+import 'package:cambodia_trip_booking/core/logging/app_logger.dart';
 import 'package:cambodia_trip_booking/core/network/api_client.dart';
 import 'package:cambodia_trip_booking/core/security/token_store.dart';
 import 'package:cambodia_trip_booking/core/storage/key_value_store.dart';
@@ -9,6 +10,8 @@ import 'package:mocktail/mocktail.dart';
 class _MockRequestHandler extends Mock implements RequestInterceptorHandler {}
 
 class _MockTokenStore extends Mock implements TokenStore {}
+
+class _MockResponseHandler extends Mock implements ResponseInterceptorHandler {}
 
 void main() {
   setUpAll(() {
@@ -89,6 +92,30 @@ void main() {
         allowedOrigin: Uri.parse('https://api.example.com'),
       ).onRequest(options, handler);
       expect(options.headers.containsKey('Authorization'), isFalse);
+    });
+  });
+
+  group('LoggingInterceptor', () {
+    test('does not include URL paths in log records', () {
+      final records = <Map<String, Object?>>[];
+      final previousSink = AppLogger.sink;
+      final previousLevel = AppLogger.minLevel;
+      AppLogger.sink = records.add;
+      AppLogger.minLevel = LogLevel.debug;
+      addTearDown(() {
+        AppLogger.sink = previousSink;
+        AppLogger.minLevel = previousLevel;
+      });
+
+      final options = RequestOptions(
+        path: 'https://api.example.com/users/dara@example.com',
+      );
+      final response = Response(requestOptions: options, statusCode: 200);
+      final handler = _MockResponseHandler();
+      LoggingInterceptor().onResponse(response, handler);
+
+      expect(records.single['data'], {'method': 'GET', 'status': 200});
+      verify(() => handler.next(response)).called(1);
     });
   });
 
