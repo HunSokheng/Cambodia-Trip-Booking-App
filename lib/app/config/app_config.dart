@@ -42,13 +42,33 @@ class AppConfig {
 
   bool get isProduction => environment == AppEnvironment.prod;
 
-  /// Fails fast on insecure configuration.
+  /// Fails fast on insecure or placeholder production configuration.
   void validate() {
+    if (!apiBaseUrl.isAbsolute || apiBaseUrl.host.isEmpty) {
+      throw StateError('API_BASE_URL must be an absolute URL with a host.');
+    }
     if (apiBaseUrl.scheme != 'https') {
       throw StateError('API_BASE_URL must use HTTPS (got "$apiBaseUrl").');
     }
     if (isProduction && useMockData) {
       throw StateError('Production builds must not use mock data.');
     }
+    if (isProduction && _isPlaceholderHost(apiBaseUrl.host)) {
+      throw StateError(
+        'Production API_BASE_URL must be set to the real API host; '
+        'placeholder and local hosts are not allowed.',
+      );
+    }
+  }
+
+  bool _isPlaceholderHost(String host) {
+    final normalized = host.toLowerCase();
+    return normalized == 'localhost' ||
+        normalized == '127.0.0.1' ||
+        normalized == '0.0.0.0' ||
+        normalized == '::1' ||
+        normalized.endsWith('.invalid') ||
+        normalized == 'example.com' ||
+        normalized.endsWith('.example.com');
   }
 }

@@ -33,52 +33,34 @@ cards, ratings and steppers.
 
 ## Tech stack
 
-- **Flutter 3.44 / Dart 3.12** (stable). Works with Dart ≥ 3.8.
-- **Material 3**, theme generated from one seed colour.
-- State: Flutter's own `ChangeNotifier` + `ListenableBuilder`, no state
-  management package.
-- One runtime plugin: **`shared_preferences`**, for local data.
-- No code generation and no network calls. All photos are bundled.
+- **Flutter / Dart:** Flutter 3.44+ and Dart 3.12+.
+- **UI:** Flutter Material/Cupertino widgets and generated localization.
+- **State management:** Riverpod.
+- **Navigation:** GoRouter.
+- **Networking:** Dio with HTTPS-only request enforcement.
+- **Local security/storage:** `flutter_secure_storage` for sensitive tokens and
+  `shared_preferences` for non-sensitive preferences.
+- **Sample content:** Bundled JSON in `assets/mock_data/`; sample trips and
+  demo bookings are not real inventory or reservations.
 
-## Project structure
+## Architecture
 
-```
-lib/
-├── main.dart                     # Entry point: storage + dependencies
-├── app/
-│   ├── app.dart                  # MaterialApp, light/dark themes
-│   ├── app_scope.dart            # Dependency wiring (swap mock -> API here)
-│   ├── app_navigation.dart       # Bottom-tab state, Home -> Explore intents
-│   └── routes.dart               # All screen-to-screen navigation
-├── core/                         # App-agnostic building blocks
-│   ├── theme/app_theme.dart      # Colours, spacing, radii, component themes
-│   ├── storage/                  # KeyValueStore interface + implementations
-│   ├── utils/                    # Formatters, form validators
-│   └── widgets/                  # Image, state views, shared UI pieces
-├── data/                         # Pure Dart (no Flutter imports)
-│   ├── models/                   # Destination, Trip, Booking, UserProfile
-│   ├── mock/mock_catalog.dart    # ⚠ Clearly labelled SAMPLE data
-│   ├── repositories/             # Interfaces + mock/local implementations
-│   └── photo_credits.dart
-├── state/                        # ChangeNotifier controllers
-│   ├── catalog_controller.dart   # Destinations & trips, search, cache
-│   ├── bookings_controller.dart  # Demo bookings
-│   └── profile_controller.dart   # Profile, favourites, theme
-└── features/                     # Screens, grouped by feature
-    ├── shell/  home/  explore/  trips/  booking/  bookings/  profile/
-    └── shared/                   # Domain widgets: cards, favourite button…
-test/
-├── unit/                         # Formatters, validators, models, repositories, controllers
-├── features/booking_flow_test.dart   # Booking form -> review -> confirmation
-└── widget_test.dart              # App launch, tab navigation, error/retry, dark mode
-assets/images/destinations/       # 10 licensed photos (see CREDITS.md)
-```
+The current application is organized by feature and shared infrastructure:
 
-**Layers.** UI → controllers → repository *interfaces* → implementations.
-Screens never touch storage or mock data directly.
+- `lib/app/`: application setup, routing and environment configuration.
+- `lib/core/`: networking, security, storage, logging, validation and shared
+  error handling.
+- `lib/features/`: feature-oriented UI, domain and data layers.
+- `lib/l10n/`: generated localization resources.
+- `assets/mock_data/`: explicitly marked sample destinations and trips.
+- `test/`: core, domain, state, API-client and widget tests.
+- `integration_test/`: reserved for device-level end-to-end tests when added.
+
+The app is being prepared for a real backend, but sample data and demo booking
+flows must not be represented as live availability or confirmed reservations.
 
 ---
-
+ 
 ## Getting started
 
 ### 1. Prerequisites
@@ -136,8 +118,10 @@ What the tests cover:
   mode switch, booking validation messages, traveller limits and live total,
   and a full booking from form to confirmation.
 
-CI: `.github/workflows/flutter_ci.yml` runs formatting, analysis and tests on
-every push and pull request to `main`.
+CI: `.github/workflows/flutter_ci.yml` runs formatting, analysis, unit/widget
+and Chrome tests, staging web and Android debug builds, Gitleaks secret scanning,
+and OSV dependency vulnerability scanning on maintained branch pushes and
+pull requests targeting `main`.
 
 ### Manual checklist (emulator or device)
 
@@ -160,7 +144,7 @@ every push and pull request to `main`.
 
 ---
 
-## Connecting a real backend later
+## Production security\n\nSee [Production release and security checklist](docs/security/production-readiness.md) for Android release signing, production API configuration, CI checks and the production-readiness requirements. Release builds must use a private keystore; debug signing is not permitted.\n\n## Connecting a real backend later
 
 1. Implement `CatalogRepository` (e.g. `ApiCatalogRepository` using REST)
    and `BookingRepository` (POST bookings and return the server's reference).

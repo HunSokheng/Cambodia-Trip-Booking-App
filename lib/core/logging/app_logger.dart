@@ -1,16 +1,17 @@
 import 'dart:convert';
 import 'dart:developer' as developer;
 
+import 'package:flutter/foundation.dart';
+
 enum LogLevel { debug, info, warning, error }
 
 /// Structured logger with automatic redaction of personal data.
 ///
 /// Usage: `AppLogger.info('booking.created', {'tripId': id})`.
-/// Values whose key looks sensitive (email, phone, name, token...) are
-/// replaced with `***`, so call sites cannot leak PII by accident.
+/// Sensitive values are removed recursively, including values inside lists.
 abstract final class AppLogger {
-  /// Minimum level that is emitted. Raise to [LogLevel.warning] in release.
-  static LogLevel minLevel = LogLevel.debug;
+  /// Release builds emit warnings and errors only by default.
+  static LogLevel minLevel = kReleaseMode ? LogLevel.warning : LogLevel.debug;
 
   /// Optional sink (e.g. a crash reporter). Receives redacted records only.
   static void Function(Map<String, Object?> record)? sink;
@@ -43,19 +44,30 @@ abstract final class AppLogger {
     if (error != null) 'errorType': error.runtimeType.toString(),
   }, stackTrace);
 
-  /// Returns a copy of [data] with sensitive values masked (recursively).
+  /// Returns a copy of [data] with sensitive values masked recursively.
   static Map<String, Object?> redact(Map<String, Object?> data) => {
-    for (final e in data.entries)
-      e.key: _isSensitive(e.key)
-          ? '***'
-          : e.value is Map<String, Object?>
-          ? redact(e.value! as Map<String, Object?>)
-          : e.value,
+    for (final entry in data.entries)
+      entry.key: _isSensitive(entry.key) ? '***' : _redactValue(entry.value),
   };
 
+  static Object? _redactValue(Object? value) {
+    if (value is Map) {
+      return {
+        for (final entry in value.entries)
+          entry.key.toString(): _isSensitive(entry.key.toString())
+              ? '***'
+              : _redactValue(entry.value),
+      };
+    }
+    if (value is Iterable) {
+      return value.map(_redactValue).toList(growable: false);
+    }
+    return value;
+  }
+
   static bool _isSensitive(String key) {
-    final k = key.toLowerCase();
-    return _sensitive.any(k.contains);
+    final normalized = key.toLowerCase();
+    return _sensitive.any(normalized.contains);
   }
 
   static void _log(
