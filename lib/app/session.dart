@@ -70,7 +70,7 @@ class Session extends AsyncNotifier<bool> {
       accessToken: accessToken,
       refreshToken: response.data?['refresh_token'] as String?,
     );
-    state = true;
+    state = const AsyncData(true);
     return true;
   }
 
@@ -115,6 +115,7 @@ class _SignInState extends ConsumerState<SignInScreen> {
     setState(() {
       busy = true;
       failed = false;
+      message = null;
     });
     try {
       if (!email.text.contains('@') || password.text.isEmpty ||
