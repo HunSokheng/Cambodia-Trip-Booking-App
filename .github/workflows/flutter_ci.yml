@@ -3,7 +3,29 @@ name: Flutter CI
 on:
   push:
     branches: [main, develop, 'feature/**']
+    paths:
+      - "lib/**"
+      - "test/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - "analysis_options.yaml"
+      - "assets/**"
+      - "android/**"
+      - "ios/**"
+      - "web/**"
+      - ".github/workflows/flutter_ci.yml"
   pull_request:
+    paths:
+      - "lib/**"
+      - "test/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - "analysis_options.yaml"
+      - "assets/**"
+      - "android/**"
+      - "ios/**"
+      - "web/**"
+      - ".github/workflows/flutter_ci.yml"
 
 permissions:
   contents: read
