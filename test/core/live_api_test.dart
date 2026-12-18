@@ -55,14 +55,14 @@ void main() {
     responses['/v1/login'] = {'access_token': 'fixture'};
     final session = container.read(signedInProvider.notifier);
     await session.login('test@example.org', 'fixture');
-    expect(container.read(signedInProvider), isTrue);
+    expect(container.read(signedInProvider).value, isTrue);
     expect(
       await container.read(tokenStoreProvider).readAccessToken(),
       'fixture',
     );
     await session.logout();
     expect(store.data, isEmpty);
-    expect(container.read(signedInProvider), isFalse);
+    expect(container.read(signedInProvider).value, isFalse);
   });
   test(
     'trip catalogue maps schedule and host without truncating prices',
