@@ -31,15 +31,14 @@ Dio createDio(AppConfig config, TokenStore tokens) {
 
 /// Allows HTTPS requests only to the configured API origin.
 class HttpsOnlyInterceptor extends Interceptor {
-  HttpsOnlyInterceptor({required Uri allowedOrigin})
-    : _allowedOrigin = allowedOrigin;
+  HttpsOnlyInterceptor({required this.allowedOrigin});
 
-  final Uri _allowedOrigin;
+  final Uri allowedOrigin;
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     if (options.uri.scheme != 'https' ||
-        options.uri.origin != _allowedOrigin.origin) {
+        options.uri.origin != allowedOrigin.origin) {
       handler.reject(
         DioException(
           requestOptions: options,
@@ -57,11 +56,10 @@ class HttpsOnlyInterceptor extends Interceptor {
 
 /// Adds `Authorization: Bearer <token>` when a token is stored.
 class AuthInterceptor extends Interceptor {
-  AuthInterceptor(this._tokens, {required Uri allowedOrigin})
-    : _allowedOrigin = allowedOrigin;
+  AuthInterceptor(this._tokens, {required this.allowedOrigin});
 
   final TokenStore _tokens;
-  final Uri _allowedOrigin;
+  final Uri allowedOrigin;
 
   @override
   Future<void> onRequest(
