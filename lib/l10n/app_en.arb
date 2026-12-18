@@ -270,5 +270,26 @@
   "photoCredits": "Photo credits",
   "photoCreditsBody": "Destination photos are from Wikimedia Commons, used under their Creative Commons licences (resized).",
   "openSourceLicences": "Open-source licences",
-  "contentLanguageNote": "Destination and trip descriptions are currently available in English only."
+  "contentLanguageNote": "Destination and trip descriptions are currently available in English only.",
+
+  "adminDashboardTitle": "Owner dashboard",
+  "adminDashboardSubtitle": "Manage booking requests and manually review ABA KHQR payment submissions.",
+  "adminBookings": "Bookings",
+  "adminPendingPayments": "Pending payments",
+  "adminNoBookings": "No booking requests yet.",
+  "adminLoadFailed": "Unable to load admin bookings. Please try again.",
+  "adminPaymentReviewWarning": "Before approving, verify the transaction in the official ABA Merchant App. Never approve based only on a screenshot or customer message.",
+  "adminApproveDialogTitle": "Approve this payment?",
+  "adminRejectDialogTitle": "Reject this payment?",
+  "adminPaymentReviewBody": "Confirm that you checked the transaction in ABA Merchant App. This action updates the booking payment status.",
+  "adminConfirm": "Confirm",
+  "adminPaymentApproved": "Payment marked as verified.",
+  "adminPaymentRejected": "Payment rejected.",
+  "adminAccessDenied": "You do not have permission to access this page.",
+  "adminDepartureDate": "Departure date",
+  "adminTraveller": "Travellers",
+  "adminAmount": "Total amount",
+  "adminPaymentReference": "ABA payment reference",
+  "adminVerifyPayment": "Verify payment",
+  "adminRejectPayment": "Reject payment"
 }
