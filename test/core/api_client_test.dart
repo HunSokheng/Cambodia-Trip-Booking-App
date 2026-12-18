@@ -1,3 +1,4 @@
+import 'package:cambodia_trip_booking/app/config/app_config.dart';
 import 'package:cambodia_trip_booking/core/errors/app_exception.dart';
 import 'package:cambodia_trip_booking/core/logging/app_logger.dart';
 import 'package:cambodia_trip_booking/core/network/api_client.dart';
@@ -17,6 +18,20 @@ void main() {
   setUpAll(() {
     registerFallbackValue(RequestOptions());
     registerFallbackValue(DioException(requestOptions: RequestOptions()));
+  });
+
+  group('createDio', () {
+    test('disables automatic redirects for authenticated requests', () {
+      final config = AppConfig(
+        environment: AppEnvironment.dev,
+        apiBaseUrl: Uri.parse('https://api.example.com'),
+        useMockData: true,
+      );
+      final dio = createDio(config, TokenStore(InMemoryStore()));
+
+      expect(dio.options.followRedirects, isFalse);
+      expect(dio.interceptors, hasLength(3));
+    });
   });
 
   group('HttpsOnlyInterceptor', () {
