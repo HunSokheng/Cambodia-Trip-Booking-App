@@ -136,7 +136,138 @@ function validCatalogPayload(resource, method, data) {
 }
 
 function matchCatalogRoute(method, pathname) {
-  const match = pathname.match(/^\\/v1\\/admin\\/(destinations|trips)(?:\\/([a-z0-9][a-z0-9_-]{0,79}))?$/);
+  const match = new RegExp('^/v1/admin/(destinations|trips)(?:/([a-z0-9][a-z0-9_-]{0,79}))?
+  if (!match) return null;
+  const [, resource, id] = match;
+  if (!id && method === 'GET') {
+    return {
+      resource,
+      path: resource === 'trips'
+        ? 'trips?select=*,destinations(id,name,province)&order=id.asc'
+        : 'destinations?order=name.asc',
+    };
+  }
+  if (!id && method === 'POST') return {resource, path:resource};
+  if (id && method === 'PATCH') return {resource, id, path:resource + '?id=eq.' + encodeURIComponent(id)};
+  if (id && method === 'DELETE') return {resource, id, path:resource + '?id=eq.' + encodeURIComponent(id)};
+  return null;
+}
+
+async function readBody(req, maxLength = 16384) {
+  if (req.headers['content-type']?.split(';')[0] !== 'application/json') throw Error();
+  let length = 0;
+  const chunks = [];
+  for await (const chunk of req) {
+    length += chunk.length;
+    if (length > maxLength) throw Error();
+    chunks.push(chunk);
+  }
+  const data = JSON.parse(Buffer.concat(chunks).toString());
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error();
+  return data;
+}
+
+export function api(upstream = fetch) {
+  return createServer({requestTimeout: 15000, headersTimeout: 10000}, async (req, res) => {
+    const id = randomUUID();
+    const method = req.method === 'HEAD' ? 'GET' : req.method;
+    let pathname;
+    try {
+      pathname = new URL(req.url, 'http://localhost').pathname;
+    } catch {
+      pathname = '';
+    }
+    // Match by pathname so harmless query strings and trailing slashes do
+    // not turn valid API requests into false 404 responses.
+    let normalizedPath = pathname;
+    while (normalizedPath.length > 1 && normalizedPath.endsWith('/')) {
+      normalizedPath = normalizedPath.slice(0, -1);
+    }
+    const route = method + ' ' + normalizedPath;
+    const catalog = matchCatalogRoute(method, normalizedPath);
+    const path = routes.get(route) ?? catalog?.path;
+    function send(code, body) {
+      console.info(JSON.stringify({id, code, route: path ? route : normalizedPath === '/' ? 'root' : 'other'}));
+      res.writeHead(code, {
+        'Content-Type':'application/json', 'Cache-Control':'no-store',
+        'X-Content-Type-Options':'nosniff', 'X-Request-ID':id,
+        'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'",
+        'Strict-Transport-Security':'max-age=31536000', Vary:'Origin',
+      });
+      res.end(method === 'HEAD' || code === 204 ? undefined : JSON.stringify(body));
+    }
+    if (req.headers.origin) {
+      if (!WEB_ORIGIN || WEB_ORIGIN !== req.headers.origin) return send(403,{error:'Origin denied'});
+      res.setHeader('Access-Control-Allow-Origin', WEB_ORIGIN);
+      res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type');
+      res.setHeader('Access-Control-Allow-Methods','GET, POST, PATCH, DELETE, HEAD, OPTIONS');
+      if (method === 'OPTIONS') return send(204);
+    }
+    if (method === 'GET' && normalizedPath === '/') {
+      return send(200, {
+        service: 'Cambodia Trip Booking API',
+        status: 'online',
+        health: '/health/live',
+      });
+    }
+    if (route === 'GET /health/live') return send(200,{status:'alive'});
+    if (!path) return send(404,{error:'Unknown route'});
+    const login = normalizedPath === '/v1/login';
+    const register = normalizedPath === '/v1/register';
+    const refresh = normalizedPath === '/v1/refresh';
+    const logout = normalizedPath === '/v1/logout';
+    const headers = {apikey:key, 'Content-Type':'application/json'};
+    if (!login && !register && !refresh && (['POST','PATCH','DELETE'].includes(method) || ['/v1/profile','/v1/bookings','/v1/me/role'].includes(normalizedPath) || normalizedPath.startsWith('/v1/admin/'))) {
+      const token = req.headers.authorization;
+      const bearer = token?.startsWith('Bearer ') ? token.slice(7) : '';
+      const parts = bearer.split('.');
+      if (parts.length !== 3 || parts.some(part => !/^[A-Za-z0-9_-]+$/.test(part))) {
+        return send(401,{error:'Sign in required'});
+      }
+      headers.Authorization = token;
+    }
+    let body;
+    if (['POST','PATCH'].includes(method) && !logout) {
+      try {
+        const data = await readBody(req, catalog ? 65536 : 16384);
+        if (catalog && !validCatalogPayload(catalog.resource, method, data)) throw Error();
+        if (catalog && method === 'PATCH') data.updated_at = new Date().toISOString();
+        if ((login || register) && (typeof data.email !== 'string' || typeof data.password !== 'string')) throw Error();
+        if (register && (typeof data.fullName !== 'string' || data.fullName.trim().length < 2 || data.fullName.length > 120)) throw Error();
+        if (refresh && (typeof data.refresh_token !== 'string' || data.refresh_token.length < 20 || data.refresh_token.length > 4096)) throw Error();
+        body = JSON.stringify(login ? {email:data.email,password:data.password} : register ? {email:data.email,password:data.password,data:{full_name:data.fullName.trim()}} : data);
+      } catch { return send(400,{error:'Invalid input'}); }
+    }
+    if (catalog && ['POST','PATCH','DELETE'].includes(method)) {
+      headers.Prefer = 'return=representation';
+    }
+    try {
+      const url = new URL((login || register || refresh || logout ? '/auth/v1/' : '/rest/v1/') + path, base);
+      const response = await upstream(url,{method,headers,body,redirect:'error',signal:AbortSignal.timeout(7000)});
+      if (!response.ok) {
+        const code = [400,401,403,409,422,429].includes(response.status) ? response.status : 503;
+        return send(code,{error:'Request unsuccessful'});
+      }
+      if (logout || path === 'rpc/save_traveller') return send(204);
+      const data = await response.json();
+      if (catalog) {
+        if (!Array.isArray(data)) throw Error();
+        if (method !== 'GET' && data.length === 0) return send(404,{error:'Record not found'});
+        return send(method === 'POST' ? 201 : 200, data);
+      }
+      if (login || register || refresh) {
+        if (!data.access_token) {
+          if (register) return send(202,{requires_email_confirmation:true});
+          throw Error();
+        }
+        return send(200,{access_token:data.access_token,refresh_token:data.refresh_token ?? null});
+      }
+      if (method === 'GET' && !Array.isArray(data) && normalizedPath !== '/v1/me/role') throw Error();
+      send(200,normalizedPath === '/health/ready' ? {status:'ready'} : data);
+    } catch { send(503,{error:'Service unavailable'}); }
+  });
+}
+).exec(pathname);
   if (!match) return null;
   const [, resource, id] = match;
   if (!id && method === 'GET') {
