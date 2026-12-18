@@ -52,6 +52,20 @@ jobs:
       - name: Build debug APK
         run: flutter build apk --debug
 
+      - name: Verify APK file and Android package
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="build/app/outputs/flutter-apk/app-debug.apk"
+          test -s "$APK"
+          unzip -t "$APK"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -n "$AAPT"
+          "$AAPT" dump badging "$APK" | tee /tmp/apk-badging.txt
+          grep -E "^package: name='[^']+' versionCode='[0-9]+' versionName='[^']*'" /tmp/apk-badging.txt
+          sha256sum "$APK"
+          stat --printf='APK size: %s bytes\n' "$APK"
+
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
