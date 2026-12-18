@@ -26,7 +26,10 @@ const routes = new Map([
   ['GET /v1/profile', 'profiles?select=display_name,phone,contact_email,home_country'],
   ['POST /v1/profile', 'rpc/save_traveller'],
   ['GET /v1/bookings', 'booking_requests?order=created_at.desc'],
+  ['GET /v1/admin/bookings', 'booking_requests?order=created_at.desc'],
   ['POST /v1/bookings', 'rpc/request_trip'],
+  ['POST /v1/bookings/payment', 'rpc/submit_aba_payment'],
+  ['POST /v1/admin/bookings/payment', 'rpc/admin_review_payment'],
   ['POST /v1/bookings/cancel', 'rpc/cancel_trip_request'],
   ['POST /v1/login', 'token?grant_type=password'],
   ['POST /v1/logout', 'logout?scope=local'],
@@ -93,7 +96,7 @@ export function api(upstream = fetch) {
     const login = normalizedPath === '/v1/login';
     const logout = normalizedPath === '/v1/logout';
     const headers = {apikey:key, 'Content-Type':'application/json'};
-    if (!login && (method === 'POST' || ['/v1/profile','/v1/bookings'].includes(normalizedPath))) {
+    if (!login && (method === 'POST' || ['/v1/profile','/v1/bookings'].includes(normalizedPath) || normalizedPath.startsWith('/v1/admin/'))) {
       const token = req.headers.authorization;
       const bearer = token?.startsWith('Bearer ') ? token.slice(7) : '';
       const parts = bearer.split('.');
