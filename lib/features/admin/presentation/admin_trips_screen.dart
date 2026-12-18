@@ -198,7 +198,7 @@ class _AdminTripsScreenState extends ConsumerState<AdminTripsScreen> {
                                 final currency = row['currency']?.toString() ?? 'USD';
                                 final price = row['price_per_person'];
                                 final priceLabel = price is num
-                                    ? currency + ' ' + price.toStringAsFixed(2)
+                                    ? '$currency ${price.toStringAsFixed(2)}'
                                     : '—';
                                 final status = row['status']?.toString() ?? 'draft';
                                 final subtitle = [
