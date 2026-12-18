@@ -11,7 +11,11 @@ try {
 } catch {
   throw new Error('SUPABASE_URL must be a valid HTTPS Supabase project URL');
 }
-if (base.protocol !== 'https:' || !/^[a-z0-9]+\\.supabase\\.co$/.test(base.hostname) || base.pathname !== '/' || base.search || base.hash || !key?.startsWith('sb_publishable_')) {
+const hostnameSuffix = '.supabase.co';
+const projectHost = base.hostname.endsWith(hostnameSuffix)
+  ? base.hostname.slice(0, -hostnameSuffix.length)
+  : '';
+if (base.protocol !== 'https:' || !/^[a-z0-9]+$/.test(projectHost) || base.pathname !== '/' || base.search || base.hash || !key?.startsWith('sb_publishable_')) {
   throw new Error('Configure a valid SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY');
 }
 
@@ -52,9 +56,12 @@ export function api(upstream = fetch) {
     } catch {
       pathname = '';
     }
-    // Match routes by pathname, not the raw URL, so harmless query strings
-    // do not turn valid API requests into false 404 responses.
-    const normalizedPath = pathname.length > 1 ? pathname.replace(/\\/+$/, '') : pathname;
+    // Match by pathname so harmless query strings and trailing slashes do
+    // not turn valid API requests into false 404 responses.
+    let normalizedPath = pathname;
+    while (normalizedPath.length > 1 && normalizedPath.endsWith('/')) {
+      normalizedPath = normalizedPath.slice(0, -1);
+    }
     const route = method + ' ' + normalizedPath;
     const path = routes.get(route);
     function send(code, body) {
@@ -88,7 +95,11 @@ export function api(upstream = fetch) {
     const headers = {apikey:key, 'Content-Type':'application/json'};
     if (!login && (method === 'POST' || ['/v1/profile','/v1/bookings'].includes(normalizedPath))) {
       const token = req.headers.authorization;
-      if (!/^Bearer [\\w-]+\\.[\\w-]+\\.[\\w-]+$/.test(token ?? '')) return send(401,{error:'Sign in required'});
+      const bearer = token?.startsWith('Bearer ') ? token.slice(7) : '';
+      const parts = bearer.split('.');
+      if (parts.length !== 3 || parts.some(part => !/^[A-Za-z0-9_-]+$/.test(part))) {
+        return send(401,{error:'Sign in required'});
+      }
       headers.Authorization = token;
     }
     let body;
