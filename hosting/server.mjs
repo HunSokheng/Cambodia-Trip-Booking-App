@@ -11,7 +11,7 @@ try {
 } catch {
   throw new Error('SUPABASE_URL must be a valid HTTPS Supabase project URL');
 }
-if (base.protocol !== 'https:' || !/^[a-z0-9]+\\.supabase\\.co$/.test(base.hostname) || base.pathname !== '/' || base.search || base.hash || !key?.startsWith('sb_publishable_')) {
+if (base.protocol !== 'https:' || !/^[a-z0-9]+\.supabase\.co$/.test(base.hostname) || base.pathname !== '/' || base.search || base.hash || !key?.startsWith('sb_publishable_')) {
   throw new Error('Configure a valid SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY');
 }
 
