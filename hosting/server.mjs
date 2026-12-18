@@ -136,8 +136,8 @@ function validCatalogPayload(resource, method, data) {
 }
 
 function matchCatalogRoute(method, pathname) {
-  const match = new RegExp('^/v1/admin/(destinations|trips)(?:/([a-z0-9][a-z0-9_-]{0,79}))?
-  if (!match) return null;
+  const match = new RegExp('^/v1/admin/(destinations|trips)(?:/([a-z0-9][a-z0-9_-]{0,79}))?').exec(pathname);
+  if (!match || match[0] !== pathname) return null;
   const [, resource, id] = match;
   if (!id && method === 'GET') {
     return {
