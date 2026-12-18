@@ -17,11 +17,9 @@ class TeacherProfile {
   final String bioKm;
   final String initials;
 
-  String roleFor(String languageCode) =>
-      languageCode == 'km' ? roleKm : roleEn;
+  String roleFor(String languageCode) => languageCode == 'km' ? roleKm : roleEn;
 
-  String bioFor(String languageCode) =>
-      languageCode == 'km' ? bioKm : bioEn;
+  String bioFor(String languageCode) => languageCode == 'km' ? bioKm : bioEn;
 }
 
 class TeacherCourse {
