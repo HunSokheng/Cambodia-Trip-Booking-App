@@ -126,3 +126,105 @@ test('current-user role endpoint requires a bearer token and returns the RLS-sco
   assert.equal(calls.at(-1).url.pathname,'/rest/v1/rpc/current_user_role');
   assert.equal(calls.at(-1).options.headers.Authorization,'Bearer a.b.c');
 });
+
+
+test('admin catalogue CRUD requires authentication and uses fixed PostgREST paths',async t=>{
+  const calls=[];
+  const server=api(async(url,options)=>{
+    calls.push({url,options});
+    const row={id:options.method==='POST'?'koh_rong':'angkor_wat'};
+    return Response.json([row],{status:options.method==='POST'?201:200});
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  const send=(path,params={})=>fetch('http://127.0.0.1:'+server.address().port+path,params);
+  const headers={authorization:'Bearer a.b.c','content-type':'application/json'};
+
+  assert.equal((await send('/v1/admin/destinations')).status,401);
+  assert.equal((await send('/v1/admin/destinations/angkor_wat',{method:'PATCH',headers,body:'{}'})).status,400);
+  assert.equal(calls.length,0);
+
+  const list=await send('/v1/admin/destinations',{headers:{authorization:headers.authorization}});
+  assert.equal(list.status,200);
+  assert.equal(calls.at(-1).url.pathname,'/rest/v1/destinations');
+  assert.equal(calls.at(-1).options.headers.Authorization,headers.authorization);
+
+  const destination={
+    id:'koh_rong',
+    name:'Koh Rong',
+    province:'Preah Sihanouk',
+    category:'beaches',
+    is_published:false,
+  };
+  const created=await send('/v1/admin/destinations',{
+    method:'POST',headers,body:JSON.stringify(destination),
+  });
+  assert.equal(created.status,201);
+  assert.deepEqual(JSON.parse(calls.at(-1).options.body),destination);
+  assert.equal(calls.at(-1).options.headers.Prefer,'return=representation');
+  assert.equal(calls.at(-1).url.pathname,'/rest/v1/destinations');
+
+  const updated=await send('/v1/admin/destinations/koh_rong',{
+    method:'PATCH',headers,body:JSON.stringify({name:'Koh Rong Island'}),
+  });
+  assert.equal(updated.status,200);
+  assert.equal(calls.at(-1).url.pathname,'/rest/v1/destinations');
+  assert.equal(calls.at(-1).url.searchParams.get('id'),'eq.koh_rong');
+  assert.equal(JSON.parse(calls.at(-1).options.body).name,'Koh Rong Island');
+  assert.ok(JSON.parse(calls.at(-1).options.body).updated_at);
+  assert.equal(calls.at(-1).options.headers.Prefer,'return=representation');
+
+  const deleted=await send('/v1/admin/trips/sample_trip',{
+    method:'DELETE',headers,
+  });
+  assert.equal(deleted.status,200);
+  assert.equal(calls.at(-1).url.pathname,'/rest/v1/trips');
+  assert.equal(calls.at(-1).url.searchParams.get('id'),'eq.sample_trip');
+  assert.equal(calls.at(-1).options.headers.Prefer,'return=representation');
+});
+
+test('admin catalogue payload validation rejects unsafe fields and invalid values before upstream',async t=>{
+  let calls=0;
+  const server=api(async()=>{
+    calls++;
+    return Response.json([]);
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  const send=(path,body)=>fetch('http://127.0.0.1:'+server.address().port+path,{
+    method:'POST',
+    headers:{authorization:'Bearer a.b.c','content-type':'application/json'},
+    body:JSON.stringify(body),
+  });
+  assert.equal((await send('/v1/admin/destinations',{
+    id:'Not-A-Slug',name:'Invalid',province:'Test',category:'beaches',
+  })).status,400);
+  assert.equal((await send('/v1/admin/destinations',{
+    id:'valid_slug',name:'Invalid',province:'Test',category:'unknown',
+  })).status,400);
+  assert.equal((await send('/v1/admin/destinations',{
+    id:'valid_slug',name:'Valid',province:'Test',category:'beaches',
+    is_published:true,service_role:'forbidden',
+  })).status,400);
+  assert.equal((await send('/v1/admin/trips',{
+    id:'valid_trip',destination_id:'angkor_wat',title:'Trip',
+    price_per_person:-1,duration_days:1,max_group_size:5,
+  })).status,400);
+  assert.equal((await send('/v1/admin/trips',{
+    id:'valid_trip',destination_id:'angkor_wat',title:'Trip',
+    price_per_person:10,duration_days:1,max_group_size:5,status:'live',
+  })).status,400);
+  assert.equal(calls,0);
+});
+
+test('admin catalogue CORS preflight permits only declared CRUD verbs',async t=>{
+  const server=api(async()=>Response.json([]));
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  const response=await fetch('http://127.0.0.1:'+server.address().port+'/v1/admin/trips',{
+    method:'OPTIONS',
+    headers:{origin:process.env.WEB_ORIGIN},
+  });
+  assert.equal(response.status,204);
+  assert.equal(response.headers.get('access-control-allow-methods'),'GET, POST, PATCH, DELETE, HEAD, OPTIONS');
+});
