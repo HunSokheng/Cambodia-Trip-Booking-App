@@ -1,0 +1,42 @@
+import { createServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
+
+const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY: key, WEB_ORIGIN } = process.env;
+if (!SUPABASE_URL || !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(SUPABASE_URL) || !key?.startsWith('sb_publishable_')) {
+  throw new Error('Configure a Supabase project origin and publishable key');
+}
+const base = new URL(SUPABASE_URL);
+const routes = new Map([
+  ['GET /v1/destinations', 'destinations?is_published=eq.true&order=name.asc'],
+  ['GET /v1/trips', 'trips?select=*,destinations!inner(id)&status=eq.published&destinations.is_published=eq.true&order=id.asc'],
+  ['GET /health/ready', 'trips?select=id,destinations!inner(id)&limit=1'],
+  ['GET /v1/profile', 'profiles?select=display_name,phone,contact_email,home_country'],
+  ['POST /v1/profile', 'rpc/save_traveller'],
+  ['GET /v1/bookings', 'booking_requests?order=created_at.desc'],
+  ['POST /v1/bookings', 'rpc/request_trip'],
+  ['POST /v1/bookings/cancel', 'rpc/cancel_trip_request'],
+  ['POST /v1/login', 'token?grant_type=password'],
+  ['POST /v1/logout', 'logout?scope=local'],
+]);
+async function readBody(req) {
+  if (req.headers['content-type']?.split(';')[0] !== 'application/json') throw Error();
+  let length=0; const chunks=[];
+  for await (const chunk of req) { length+=chunk.length; if(length>16384) throw Error(); chunks.push(chunk); }
+  const data=JSON.parse(Buffer.concat(chunks).toString());
+  if(!data || typeof data!=='object' || Array.isArray(data)) throw Error();
+  return data;
+}
+export function api(upstream=fetch) {
+ return createServer({requestTimeout:15000,headersTimeout:10000},async(req,res)=>{
+  const id=randomUUID(), method=req.method==='HEAD'?'GET':req.method, route=method+' '+req.url, path=routes.get(route);
+  function send(code,body) { console.info(JSON.stringify({id,code,route:path?route:'other'})); res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Request-ID':id,'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'",'Strict-Transport-Security':'max-age=31536000',Vary:'Origin'}); res.end(JSON.stringify(body)); }
+  if(req.headers.origin){ if(!WEB_ORIGIN||WEB_ORIGIN!==req.headers.origin)return send(403,{error:'Origin denied'}); res.setHeader('Access-Control-Allow-Origin',WEB_ORIGIN); res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type'); res.setHeader('Access-Control-Allow-Methods','GET, POST, HEAD'); if(method==='OPTIONS')return send(204); }
+  if(route==='GET /health/live')return send(200,{status:'alive'});
+  if(!path)return send(404,{error:'Unknown route'});
+  const login=req.url==='/v1/login', logout=req.url==='/v1/logout', headers={apikey:key,'Content-Type':'application/json'};
+  if(!login&&(method==='POST'||['/v1/profile','/v1/bookings'].includes(req.url))){const token=req.headers.authorization;if(!/^Bearer [\\w-]+\\.[\\w-]+\\.[\\w-]+$/.test(token??''))return send(401,{error:'Sign in required'});headers.Authorization=token;}
+  let body;
+  if(method==='POST'&&!logout){try{const data=await readBody(req);if(login&&(typeof data.email!=='string'||typeof data.password!=='string'))throw Error();body=JSON.stringify(login?{email:data.email,password:data.password}:data);}catch{return send(400,{error:'Invalid input'});}}
+  try{const url=new URL((login||logout?'/auth/v1/':'/rest/v1/')+path,base);const response=await upstream(url,{method,headers,body,redirect:'error',signal:AbortSignal.timeout(7000)});if(!response.ok){const code=[400,401,403,409,422,429].includes(response.status)?response.status:503;return send(code,{error:'Request unsuccessful'});}if(logout||path==='rpc/save_traveller')return send(204);const data=await response.json();if(login){if(!data.access_token)throw Error();return send(200,{access_token:data.access_token});}if(method==='GET'&&!Array.isArray(data))throw Error();send(200,req.url==='/health/ready'?{status:'ready'}:data);}catch{send(503,{error:'Service unavailable'});}
+ });
+}
