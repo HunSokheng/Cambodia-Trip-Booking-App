@@ -27,7 +27,7 @@ Dio createDio(AppConfig config, TokenStore tokens) {
   return dio;
 }
 
-/// Rejects any request that is not HTTPS, even if a full URL is passed.
+/// Allows HTTPS requests only to the configured API origin.
 class HttpsOnlyInterceptor extends Interceptor {
   HttpsOnlyInterceptor({required Uri allowedOrigin})
     : _allowedOrigin = allowedOrigin;
