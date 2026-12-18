@@ -30,7 +30,7 @@ void main() {
       final dio = createDio(config, TokenStore(InMemoryStore()));
 
       expect(dio.options.followRedirects, isFalse);
-      expect(dio.interceptors, hasLength(3));
+      expect(dio.interceptors, hasLength(4));
     });
   });
 
