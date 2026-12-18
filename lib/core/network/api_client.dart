@@ -69,7 +69,7 @@ class AuthInterceptor extends Interceptor {
     final token = await _tokens.readAccessToken();
     if (token != null &&
         token.isNotEmpty &&
-        options.uri.origin == _allowedOrigin.origin) {
+        options.uri.origin == allowedOrigin.origin) {
       options.headers['Authorization'] = 'Bearer $token';
     }
     handler.next(options);
