@@ -15,11 +15,11 @@ GET /health/live checks the process. GET /health/ready reads the catalogue join
 through Supabase with a publishable key. Both should return HTTP 200. An empty
 catalogue is valid. Readiness alone cannot verify authenticated operations.
 
-GET /v1/destinations and /v1/trips are public. POST /v1/login exchanges email
-and password for an access token. Send that token as Bearer for GET and POST
-/v1/profile and /v1/bookings, POST /v1/bookings/cancel and POST /v1/logout.
-Supabase verifies credentials and JWTs. Write routes call fixed SQL functions.
-Mobile sessions require a new sign-in after restart or expiry.
+GET /v1/destinations and /v1/trips are public. POST /v1/register creates a
+Supabase Auth account; POST /v1/login exchanges email and password for a session.
+The Flutter app stores access and refresh tokens in encrypted device storage and
+refreshes the session on startup. Authenticated routes send the access token as
+Bearer; logout revokes the current Supabase session.
 
 Use the deployment gates in [the audit](../docs/deployment-audit.md).
 The Blueprint targets the Supabase branch. The separate Python backend's
