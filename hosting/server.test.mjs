@@ -141,6 +141,8 @@ test('admin catalogue CRUD requires authentication and uses fixed PostgREST path
   const headers={authorization:'Bearer a.b.c','content-type':'application/json'};
 
   assert.equal((await send('/v1/admin/destinations')).status,401);
+  assert.equal((await send('/v1/admin/destinations',{method:'POST',headers:{'content-type':'application/json'},body:'{}'})).status,401);
+  assert.equal((await send('/v1/admin/trips/sample_trip',{method:'DELETE'})).status,401);
   assert.equal((await send('/v1/admin/destinations/angkor_wat',{method:'PATCH',headers,body:'{}'})).status,400);
   assert.equal(calls.length,0);
 
@@ -163,6 +165,25 @@ test('admin catalogue CRUD requires authentication and uses fixed PostgREST path
   assert.deepEqual(JSON.parse(calls.at(-1).options.body),destination);
   assert.equal(calls.at(-1).options.headers.Prefer,'return=representation');
   assert.equal(calls.at(-1).url.pathname,'/rest/v1/destinations');
+
+  const tripPayload={
+    id:'sample_trip',
+    destination_id:'angkor_wat',
+    title:'Sample Angkor trip',
+    price_per_person:99,
+    currency:'USD',
+    duration_days:1,
+    max_group_size:10,
+    departure_weekdays:[1,3,5],
+    itinerary:[{time:'08:00',title:'Temple visit',detail:'Guided tour'}],
+    status:'draft',
+  };
+  const createdTrip=await send('/v1/admin/trips',{
+    method:'POST',headers,body:JSON.stringify(tripPayload),
+  });
+  assert.equal(createdTrip.status,201);
+  assert.equal(calls.at(-1).url.pathname,'/rest/v1/trips');
+  assert.deepEqual(JSON.parse(calls.at(-1).options.body),tripPayload);
 
   const updated=await send('/v1/admin/destinations/koh_rong',{
     method:'PATCH',headers,body:JSON.stringify({name:'Koh Rong Island'}),
