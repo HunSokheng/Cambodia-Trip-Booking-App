@@ -1,5 +1,5 @@
 begin;
-select plan(8);
+select plan(11);
 
 select ok(
   (select relrowsecurity from pg_class where oid = 'public.booking_requests'::regclass),
@@ -32,6 +32,27 @@ select ok(
 select ok(
   has_function_privilege('authenticated', 'public.admin_review_payment(uuid,boolean,text)', 'execute'),
   'signed-in role can call admin RPC which enforces admin role'
+);
+select ok(
+  not exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.prosecdef
+      and has_function_privilege('anon', p.oid, 'execute')
+  ),
+  'anonymous users cannot execute public SECURITY DEFINER functions'
+);
+select ok(
+  not (select prosecdef from pg_proc where oid =
+    'public.request_trip(text,date,integer,numeric,text,text,text,text)'::regprocedure),
+  'booking RPC is SECURITY INVOKER at the exposed API boundary'
+);
+select ok(
+  not (select prosecdef from pg_proc where oid =
+    'public.cancel_trip_request(uuid)'::regprocedure),
+  'cancellation RPC is SECURITY INVOKER at the exposed API boundary'
 );
 
 select * from finish();
