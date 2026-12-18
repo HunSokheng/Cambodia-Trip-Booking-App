@@ -13,7 +13,7 @@ begin
     execute 'revoke all on function public.rls_auto_enable() from public, anon, authenticated';
   end if;
 end;
-$;
+$rls_revoke$;
 
 create table private.user_roles (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -157,7 +157,7 @@ begin
 
   return result;
 end;
-$;
+$request_trip_core$;
 
 revoke all on function private.request_trip_core(text, date, integer, numeric, text, text, text, text)
   from public, anon;
@@ -178,7 +178,7 @@ as $request_trip_wrapper$
   select private.request_trip_core(
     p_trip, p_date, p_count, p_price, p_name, p_email, p_phone, p_notes
   );
-$;
+$request_trip_wrapper$;
 revoke all on function public.request_trip(text, date, integer, numeric, text, text, text, text)
   from public, anon;
 grant execute on function public.request_trip(text, date, integer, numeric, text, text, text, text)
@@ -203,7 +203,7 @@ begin
   returning * into strict result;
   return result;
 end;
-$;
+$cancel_trip_core$;
 revoke all on function private.cancel_trip_request_core(uuid) from public, anon;
 grant execute on function private.cancel_trip_request_core(uuid) to authenticated;
 
@@ -214,7 +214,7 @@ security invoker
 set search_path = ''
 as $cancel_trip_wrapper$
   select private.cancel_trip_request_core(p_id);
-$;
+$cancel_trip_wrapper$;
 revoke all on function public.cancel_trip_request(uuid) from public, anon;
 grant execute on function public.cancel_trip_request(uuid) to authenticated;
 
