@@ -62,6 +62,7 @@ test('booking payment and admin endpoints require a bearer token and call fixed 
   const calls=[];
   const server=api(async(url,options)=>{
     calls.push({url,options});
+    if(url.pathname.endsWith('/booking_requests')) return Response.json([]);
     return Response.json({id:'booking-1',payment_status:'pending'});
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
