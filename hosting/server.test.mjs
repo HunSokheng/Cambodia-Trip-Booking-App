@@ -107,3 +107,22 @@ test('registration, refresh and logout use Supabase Auth with safe payloads',asy
   assert.equal(calls.at(-1).url.pathname,'/auth/v1/logout');
   assert.equal(calls.at(-1).options.headers.Authorization,'Bearer a.b.c');
 });
+
+
+test('current-user role endpoint requires a bearer token and returns the RLS-scoped role',async t=>{
+  const calls=[];
+  const server=api(async(url,options)=>{
+    calls.push({url,options});
+    return Response.json('owner');
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  const send=(path,params={})=>fetch('http://127.0.0.1:'+server.address().port+path,params);
+  assert.equal((await send('/v1/me/role')).status,401);
+  assert.equal(calls.length,0);
+  const response=await send('/v1/me/role',{headers:{authorization:'Bearer a.b.c'}});
+  assert.equal(response.status,200);
+  assert.equal(await response.json(),'owner');
+  assert.equal(calls.at(-1).url.pathname,'/rest/v1/rpc/current_user_role');
+  assert.equal(calls.at(-1).options.headers.Authorization,'Bearer a.b.c');
+});
