@@ -2,7 +2,7 @@ name: Flutter CI
 
 on:
   push:
-    branches: [main, develop, 'feature/**']
+    branches: [main, develop, feature/production-booking-aba-khqr]
     paths:
       - "lib/**"
       - "test/**"
@@ -14,6 +14,7 @@ on:
       - "ios/**"
       - "web/**"
   pull_request:
+    branches: [deploy/flutter-web-production]
     paths:
       - "lib/**"
       - "test/**"
