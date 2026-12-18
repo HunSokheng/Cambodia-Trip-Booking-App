@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/live_api.dart';
@@ -23,11 +24,11 @@ final adminBookingsProvider =
     });
 
 Future<void> reviewAdminPayment(
-  WidgetRef ref, {
+  Dio dio, {
   required String bookingId,
   required bool approved,
 }) async {
-  await ref.read(dioProvider).post<void>(
+  await dio.post<void>(
     '/v1/admin/bookings/payment',
     data: {
       'p_booking_id': bookingId,
@@ -35,5 +36,4 @@ Future<void> reviewAdminPayment(
       'p_note': '',
     },
   );
-  ref.invalidate(adminBookingsProvider);
 }
