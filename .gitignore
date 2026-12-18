@@ -43,3 +43,9 @@ app.*.map.json
 *.keystore
 key.properties
 .env
+.env.*
+!.env.example
+
+# Supabase CLI local state (generated; never commit)
+supabase/.temp/
+supabase/.branches/
