@@ -1,8 +1,7 @@
 import '../storage/key_value_store.dart';
 
 /// Holds authentication tokens. Backed by the platform's encrypted storage
-/// (Keychain / Android Keystore) via [SecureKeyValueStore]. Prepared for
-/// the future authentication feature; nothing writes tokens yet.
+/// (Keychain / Android Keystore) via [SecureKeyValueStore].
 class TokenStore {
   TokenStore(this._store);
 
