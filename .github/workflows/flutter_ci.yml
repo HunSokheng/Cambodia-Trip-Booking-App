@@ -13,7 +13,6 @@ on:
       - "android/**"
       - "ios/**"
       - "web/**"
-      - ".github/workflows/flutter_ci.yml"
   pull_request:
     paths:
       - "lib/**"
@@ -45,7 +44,7 @@ jobs:
         run: flutter pub get
 
       - name: Check formatting
-        run: dart format --output=show lib/app/session.dart lib/app/app.dart
+        run: dart format --output=none --set-exit-if-changed lib/app/session.dart lib/app/app.dart
 
       - name: Analyze
         run: flutter analyze
