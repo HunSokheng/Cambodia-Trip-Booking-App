@@ -3,7 +3,7 @@
 
 create schema if not exists private;
 revoke all on schema private from public, anon;
-grant usage on schema private to authenticated;
+grant usage on schema private to authenticated, service_role;
 
 create table private.user_roles (
   user_id uuid primary key references auth.users(id) on delete cascade,
