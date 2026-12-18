@@ -1,0 +1,44 @@
+name: Supabase Local Database CI
+
+on:
+  push:
+    branches:
+      - feature/supabase-backend
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+
+permissions:
+  contents: read
+
+jobs:
+  database-migrations:
+    name: Validate local Supabase migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Show CLI version
+        run: supabase --version
+
+      - name: Start local Supabase stack
+        run: supabase start
+
+      - name: Rebuild database from migrations
+        run: supabase db reset
+
+      - name: Verify migration history
+        run: supabase migration list --local
+
+      - name: Stop local Supabase stack
+        if: always()
+        run: supabase stop --no-backup
