@@ -20,8 +20,8 @@ Dio createDio(AppConfig config, TokenStore tokens) {
     ),
   );
   dio.interceptors.addAll([
-    HttpsOnlyInterceptor(),
-    AuthInterceptor(tokens),
+    HttpsOnlyInterceptor(allowedOrigin: config.apiBaseUrl),
+    AuthInterceptor(tokens, allowedOrigin: config.apiBaseUrl),
     LoggingInterceptor(),
   ]);
   return dio;
@@ -29,14 +29,22 @@ Dio createDio(AppConfig config, TokenStore tokens) {
 
 /// Rejects any request that is not HTTPS, even if a full URL is passed.
 class HttpsOnlyInterceptor extends Interceptor {
+  HttpsOnlyInterceptor({required Uri allowedOrigin})
+    : _allowedOrigin = allowedOrigin;
+
+  final Uri _allowedOrigin;
+
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    if (options.uri.scheme != 'https') {
+    if (options.uri.scheme != 'https' ||
+        options.uri.origin != _allowedOrigin.origin) {
       handler.reject(
         DioException(
           requestOptions: options,
           type: DioExceptionType.cancel,
-          error: const NetworkException('Blocked non-HTTPS request'),
+          error: const NetworkException(
+            'Blocked request outside the configured HTTPS API origin',
+          ),
         ),
       );
       return;
@@ -47,9 +55,11 @@ class HttpsOnlyInterceptor extends Interceptor {
 
 /// Adds `Authorization: Bearer <token>` when a token is stored.
 class AuthInterceptor extends Interceptor {
-  AuthInterceptor(this._tokens);
+  AuthInterceptor(this._tokens, {required Uri allowedOrigin})
+    : _allowedOrigin = allowedOrigin;
 
   final TokenStore _tokens;
+  final Uri _allowedOrigin;
 
   @override
   Future<void> onRequest(
@@ -57,15 +67,17 @@ class AuthInterceptor extends Interceptor {
     RequestInterceptorHandler handler,
   ) async {
     final token = await _tokens.readAccessToken();
-    if (token != null && token.isNotEmpty) {
+    if (token != null &&
+        token.isNotEmpty &&
+        options.uri.origin == _allowedOrigin.origin) {
       options.headers['Authorization'] = 'Bearer $token';
     }
     handler.next(options);
   }
 }
 
-/// Logs method, path and status only: never headers, query values or bodies,
-/// which may contain tokens or personal data.
+/// Logs method and status only: URL paths, headers, query values and bodies
+/// may contain identifiers, tokens or personal data.
 class LoggingInterceptor extends Interceptor {
   @override
   void onResponse(
@@ -74,7 +86,6 @@ class LoggingInterceptor extends Interceptor {
   ) {
     AppLogger.debug('http.response', {
       'method': response.requestOptions.method,
-      'path': response.requestOptions.uri.path,
       'status': response.statusCode,
     });
     handler.next(response);
@@ -84,7 +95,6 @@ class LoggingInterceptor extends Interceptor {
   void onError(DioException err, ErrorInterceptorHandler handler) {
     AppLogger.warning('http.error', {
       'method': err.requestOptions.method,
-      'path': err.requestOptions.uri.path,
       'status': err.response?.statusCode,
       'type': err.type.name,
     });
