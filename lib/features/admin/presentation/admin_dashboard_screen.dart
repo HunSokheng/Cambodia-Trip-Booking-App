@@ -53,8 +53,8 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         bookingId: bookingId,
         approved: approved,
       );
-      ref.invalidate(adminBookingsProvider);
       if (!mounted) return;
+      ref.invalidate(adminBookingsProvider);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
