@@ -115,9 +115,9 @@ function validCatalogPayload(resource, method, data) {
   if (Object.hasOwn(data, 'summary') && !validText(data.summary, 5000)) return false;
   if (Object.hasOwn(data, 'image_asset') && !validText(data.image_asset, 512)) return false;
   if (Object.hasOwn(data, 'price_per_person') &&
-      (typeof data.price_per_person !== 'number' || !Number.isFinite(data.price_per_person) ||
+      (typeof data.price_per_person !== 'number' || !Number.isInteger(data.price_per_person) ||
        data.price_per_person < 0 || data.price_per_person > 99999999.99)) return false;
-  if (Object.hasOwn(data, 'currency') && !['USD', 'KHR'].includes(data.currency)) return false;
+  if (Object.hasOwn(data, 'currency') && data.currency !== 'USD') return false;
   if (Object.hasOwn(data, 'duration_label') && !validText(data.duration_label, 100)) return false;
   if (Object.hasOwn(data, 'duration_days') &&
       (!Number.isInteger(data.duration_days) || data.duration_days < 1 || data.duration_days > 365)) return false;
