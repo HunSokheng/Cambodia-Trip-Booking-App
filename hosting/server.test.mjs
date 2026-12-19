@@ -122,6 +122,7 @@ test('registration, refresh and logout use Supabase Auth with safe payloads',asy
   const registration=await send('/v1/register',{method:'POST',headers,body:JSON.stringify({email:'new@example.org',password:'long-secret',fullName:'New Traveller'})});
   assert.equal(registration.status,200);
   assert.equal(calls.at(-1).url.pathname,'/auth/v1/signup');
+  assert.equal(calls.at(-1).url.searchParams.get('redirect_to'),'https://app.example.org/auth/sign-in');
   assert.deepEqual(JSON.parse(calls.at(-1).options.body),{email:'new@example.org',password:'long-secret',data:{full_name:'New Traveller'}});
   const refresh=await send('/v1/refresh',{method:'POST',headers,body:JSON.stringify({refresh_token:'a-refresh-token-that-is-long-enough'})});
   assert.equal(refresh.status,200);

@@ -265,6 +265,10 @@ export function api(upstream = fetch) {
     }
     try {
       const url = new URL((login || register || refresh || logout || recovery || passwordUpdate ? '/auth/v1/' : '/rest/v1/') + path, base);
+      if (register) {
+        if (!WEB_ORIGIN) return send(503,{error:'Account registration is not configured'});
+        url.searchParams.set('redirect_to', WEB_ORIGIN + '/auth/sign-in');
+      }
       if (recovery) {
         if (!WEB_ORIGIN) return send(503,{error:'Password recovery is not configured'});
         url.searchParams.set('redirect_to', WEB_ORIGIN + '/auth/reset-password');
