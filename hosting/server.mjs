@@ -36,6 +36,8 @@ const routes = new Map([
   ['POST /v1/register', 'signup'],
   ['POST /v1/refresh', 'token?grant_type=refresh_token'],
   ['POST /v1/logout', 'logout?scope=local'],
+  ['POST /v1/password/recovery', 'recover'],
+  ['POST /v1/password/update', 'user'],
 ]);
 
 
@@ -232,8 +234,10 @@ export function api(upstream = fetch) {
     const register = normalizedPath === '/v1/register';
     const refresh = normalizedPath === '/v1/refresh';
     const logout = normalizedPath === '/v1/logout';
+    const recovery = normalizedPath === '/v1/password/recovery';
+    const passwordUpdate = normalizedPath === '/v1/password/update';
     const headers = {apikey:key, 'Content-Type':'application/json'};
-    if (!login && !register && !refresh && (['POST','PATCH','DELETE'].includes(method) || ['/v1/profile','/v1/bookings','/v1/me/role'].includes(normalizedPath) || normalizedPath.startsWith('/v1/admin/'))) {
+    if (!login && !register && !refresh && !recovery && (['POST','PATCH','PUT','DELETE'].includes(method) || ['/v1/profile','/v1/bookings','/v1/me/role'].includes(normalizedPath) || normalizedPath.startsWith('/v1/admin/'))) {
       const token = req.headers.authorization;
       const bearer = token?.startsWith('Bearer ') ? token.slice(7) : '';
       const parts = bearer.split('.');
@@ -243,29 +247,36 @@ export function api(upstream = fetch) {
       headers.Authorization = token;
     }
     let body;
-    if (['POST','PATCH'].includes(method) && !logout) {
+    if (['POST','PATCH','PUT'].includes(method) && !logout) {
       try {
         const data = await readBody(req, catalog ? 65536 : 16384);
         if (catalog && !validCatalogPayload(catalog.resource, method, data)) throw Error();
         if (catalog && method === 'PATCH') data.updated_at = new Date().toISOString();
-        if ((login || register) && (typeof data.email !== 'string' || typeof data.password !== 'string')) throw Error();
+        if ((login || register || recovery) && (typeof data.email !== 'string' || data.email.trim().length < 3 || data.email.length > 254)) throw Error();
+        if ((login || register) && (typeof data.password !== 'string' || data.password.length < 1 || data.password.length > 1024)) throw Error();
+        if (passwordUpdate && (typeof data.password !== 'string' || data.password.length < 8 || data.password.length > 1024)) throw Error();
         if (register && (typeof data.fullName !== 'string' || data.fullName.trim().length < 2 || data.fullName.length > 120)) throw Error();
         if (refresh && (typeof data.refresh_token !== 'string' || data.refresh_token.length < 20 || data.refresh_token.length > 4096)) throw Error();
-        body = JSON.stringify(login ? {email:data.email,password:data.password} : register ? {email:data.email,password:data.password,data:{full_name:data.fullName.trim()}} : data);
+        body = JSON.stringify(login ? {email:data.email,password:data.password} : register ? {email:data.email,password:data.password,data:{full_name:data.fullName.trim()}} : recovery ? {email:data.email.trim()} : passwordUpdate ? {password:data.password} : data);
       } catch { return send(400,{error:'Invalid input'}); }
     }
     if (catalog && ['POST','PATCH','DELETE'].includes(method)) {
       headers.Prefer = 'return=representation';
     }
     try {
-      const url = new URL((login || register || refresh || logout ? '/auth/v1/' : '/rest/v1/') + path, base);
+      const url = new URL((login || register || refresh || logout || recovery || passwordUpdate ? '/auth/v1/' : '/rest/v1/') + path, base);
+      if (recovery) {
+        if (!WEB_ORIGIN) return send(503,{error:'Password recovery is not configured'});
+        url.searchParams.set('redirect_to', WEB_ORIGIN + '/auth/reset-password');
+      }
       if (method === 'GET' && normalizedPath === '/v1/profile') {
         // Use the JWT subject only to narrow the query; Supabase validates the bearer token upstream.
         const subject = getJwtSubject(req.headers.authorization);
         if (!subject) return send(401,{error:'Sign in required'});
         url.searchParams.set('id','eq.' + subject);
       }
-      const response = await upstream(url,{method,headers,body,redirect:'error',signal:AbortSignal.timeout(7000)});
+      const upstreamMethod = passwordUpdate ? 'PUT' : method;
+      const response = await upstream(url,{method:upstreamMethod,headers,body,redirect:'error',signal:AbortSignal.timeout(7000)});
       if (!response.ok) {
         const code = [400,401,403,409,422,429].includes(response.status) ? response.status : 503;
         return send(code,{error:'Request unsuccessful'});

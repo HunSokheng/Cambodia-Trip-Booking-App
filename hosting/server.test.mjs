@@ -274,3 +274,50 @@ test('admin catalogue CORS preflight permits only declared CRUD verbs',async t=>
   assert.equal(response.status,204);
   assert.equal(response.headers.get('access-control-allow-methods'),'GET, POST, PATCH, DELETE, HEAD, OPTIONS');
 });
+
+
+test('password recovery uses the configured web origin and never requires a bearer token',async t=>{
+  const calls=[];
+  const server=api(async(url,options)=>{
+    calls.push({url,options});
+    return Response.json({});
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  const response=await fetch('http://127.0.0.1:'+server.address().port+'/v1/password/recovery',{
+    method:'POST',
+    headers:{'content-type':'application/json'},
+    body:JSON.stringify({email:'customer@example.org'}),
+  });
+  assert.equal(response.status,200);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].url.pathname,'/auth/v1/recover');
+  assert.equal(calls[0].url.searchParams.get('redirect_to'),'https://app.example.org/auth/reset-password');
+  assert.deepEqual(JSON.parse(calls[0].options.body),{email:'customer@example.org'});
+  assert.equal(calls[0].options.method,'POST');
+});
+
+test('password update requires an authenticated session and uses Supabase Auth user update',async t=>{
+  const calls=[];
+  const server=api(async(url,options)=>{
+    calls.push({url,options});
+    return Response.json({id:'user-fixture'});
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  const send=(params)=>fetch('http://127.0.0.1:'+server.address().port+'/v1/password/update',params);
+  const body=JSON.stringify({password:'new-strong-password'});
+  assert.equal((await send({method:'POST',headers:{'content-type':'application/json'},body})).status,401);
+  assert.equal(calls.length,0);
+  const response=await send({
+    method:'POST',
+    headers:{authorization:'Bearer a.b.c','content-type':'application/json'},
+    body,
+  });
+  assert.equal(response.status,200);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].url.pathname,'/auth/v1/user');
+  assert.equal(calls[0].options.method,'PUT');
+  assert.deepEqual(JSON.parse(calls[0].options.body),{password:'new-strong-password'});
+  assert.equal(calls[0].options.headers.Authorization,'Bearer a.b.c');
+});
