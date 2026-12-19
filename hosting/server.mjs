@@ -153,6 +153,22 @@ function matchCatalogRoute(method, pathname) {
   return null;
 }
 
+function getJwtSubject(authorization) {
+  const token = authorization?.startsWith('Bearer ') ? authorization.slice(7) : '';
+  const payload = token.split('.')[1];
+  if (!payload) return null;
+
+  try {
+    const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    return typeof claims.sub === 'string' &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(claims.sub)
+      ? claims.sub
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 async function readBody(req, maxLength = 16384) {
   if (req.headers['content-type']?.split(';')[0] !== 'application/json') throw Error();
   let length = 0;
@@ -243,6 +259,12 @@ export function api(upstream = fetch) {
     }
     try {
       const url = new URL((login || register || refresh || logout ? '/auth/v1/' : '/rest/v1/') + path, base);
+      if (method === 'GET' && normalizedPath === '/v1/profile') {
+        // Use the JWT subject only to narrow the query; Supabase validates the bearer token upstream.
+        const subject = getJwtSubject(req.headers.authorization);
+        if (!subject) return send(401,{error:'Sign in required'});
+        url.searchParams.set('id','eq.' + subject);
+      }
       const response = await upstream(url,{method,headers,body,redirect:'error',signal:AbortSignal.timeout(7000)});
       if (!response.ok) {
         const code = [400,401,403,409,422,429].includes(response.status) ? response.status : 503;
