@@ -1,5 +1,5 @@
 begin;
-select plan(11);
+select plan(13);
 
 select ok(
   (select relrowsecurity from pg_class where oid = 'public.booking_requests'::regclass),
@@ -16,6 +16,20 @@ select ok(
 select ok(
   not has_table_privilege('authenticated', 'private.user_roles', 'insert'),
   'signed-in users cannot grant themselves roles'
+);
+select ok(
+  (
+    select pg_get_constraintdef(oid) like '%operator%'
+      and pg_get_constraintdef(oid) like '%super_admin%'
+    from pg_constraint
+    where conrelid = 'private.user_roles'::regclass
+      and conname = 'user_roles_role_check'
+  ),
+  'role assignments accept the approved operator and super_admin identifiers'
+);
+select ok(
+  position('super_admin' in pg_get_functiondef('private.is_admin()'::regprocedure)) > 0,
+  'admin authorization helper recognizes the explicit super_admin role'
 );
 select ok(
   not has_function_privilege('anon', 'public.submit_aba_payment(uuid,text)', 'execute'),
