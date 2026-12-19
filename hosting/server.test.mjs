@@ -36,6 +36,31 @@ test('API boundaries, root response, query strings, and authentication forwardin
   assert.equal(calls.at(-1).url.pathname,'/rest/v1/booking_requests');
 });
 
+test('profile reads are scoped to the signed-in user',async t=>{
+  const calls=[];
+  const server=api(async(url,options)=>{
+    calls.push({url,options});
+    return Response.json([{id:'11111111-1111-4111-8111-111111111111'}]);
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  const send=(path,params={})=>fetch('http://127.0.0.1:'+server.address().port+path,params);
+  const userId='11111111-1111-4111-8111-111111111111';
+  const payload=Buffer.from(JSON.stringify({sub:userId})).toString('base64url');
+  const token='header.'+payload+'.signature';
+  const response=await send('/v1/profile',{headers:{authorization:'Bearer '+token}});
+  assert.equal(response.status,200);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].url.pathname,'/rest/v1/profiles');
+  assert.equal(calls[0].url.searchParams.get('id'),'eq.'+userId);
+  assert.equal(calls[0].url.searchParams.get('select'),'display_name,phone,contact_email,home_country');
+
+  const invalidPayload=Buffer.from(JSON.stringify({role:'authenticated'})).toString('base64url');
+  const invalid=await send('/v1/profile',{headers:{authorization:'Bearer header.'+invalidPayload+'.signature'}});
+  assert.equal(invalid.status,401);
+  assert.equal(calls.length,1);
+});
+
 test('only expected origins and signed-in requests reach write routes',async t=>{
   const calls=[];
   const server=api(async(url,options)=>{
