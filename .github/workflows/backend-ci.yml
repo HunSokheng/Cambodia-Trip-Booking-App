@@ -2,7 +2,7 @@ name: Backend CI
 
 on:
   push:
-    branches: [main, hunsokheng, feature/backend-api, security/production-hardening]
+    branches: [main, hunsokheng, feature/backend-api, security/production-hardening, fix/backend-ci-pytest-module-resolution]
     paths:
       - "backend/**"
       - "render.yaml"
@@ -34,4 +34,4 @@ jobs:
       - run: pip install -r requirements.txt ruff
       - run: ruff check app tests alembic
       - run: python -m compileall -q app alembic
-      - run: pytest -q
+      - run: python -m pytest -q
