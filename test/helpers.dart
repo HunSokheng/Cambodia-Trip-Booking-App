@@ -22,8 +22,13 @@ final testNow = DateTime(2026, 12, 10, 9);
 
 /// Reads bundled JSON from Flutter's asset bundle on web and from disk on VM.
 /// Chrome tests cannot use dart:io to load project files.
-Future<String> fileAssetLoader(String path) =>
-    kIsWeb ? rootBundle.loadString(path) : File(path).readAsString();
+Future<String> fileAssetLoader(String path) {
+  if (kIsWeb) {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    return rootBundle.loadString(path);
+  }
+  return File(path).readAsString();
+}
 
 JsonAssetSource testAssetSource({AssetLoader? loader}) =>
     JsonAssetSource(loader ?? fileAssetLoader);
