@@ -259,6 +259,14 @@ test('admin catalogue payload validation rejects unsafe fields and invalid value
   })).status,400);
   assert.equal((await send('/v1/admin/trips',{
     id:'valid_trip',destination_id:'angkor_wat',title:'Trip',
+    price_per_person:10.5,duration_days:1,max_group_size:5,
+  })).status,400);
+  assert.equal((await send('/v1/admin/trips',{
+    id:'valid_trip',destination_id:'angkor_wat',title:'Trip',
+    price_per_person:10,currency:'KHR',duration_days:1,max_group_size:5,
+  })).status,400);
+  assert.equal((await send('/v1/admin/trips',{
+    id:'valid_trip',destination_id:'angkor_wat',title:'Trip',
     price_per_person:10,duration_days:1,max_group_size:5,status:'live',
   })).status,400);
   assert.equal(calls,0);
