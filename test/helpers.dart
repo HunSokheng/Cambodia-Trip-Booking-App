@@ -10,6 +10,8 @@ import 'package:cambodia_trip_booking/features/settings/presentation/settings_pr
 import 'package:cambodia_trip_booking/shared/models/catalog.dart';
 import 'package:cambodia_trip_booking/features/destinations/data/destination_repository_impl.dart';
 import 'package:cambodia_trip_booking/features/trips/data/trip_repository_impl.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,8 +20,10 @@ import 'package:riverpod/misc.dart';
 /// Fixed "now" for deterministic dates: Thursday 10 December 2026, 09:00.
 final testNow = DateTime(2026, 12, 10, 9);
 
-/// Reads bundled JSON straight from disk (tests run from the project root).
-Future<String> fileAssetLoader(String path) => File(path).readAsString();
+/// Reads bundled JSON from Flutter's asset bundle on web and from disk on VM.
+/// Chrome tests cannot use dart:io to load project files.
+Future<String> fileAssetLoader(String path) =>
+    kIsWeb ? rootBundle.loadString(path) : File(path).readAsString();
 
 JsonAssetSource testAssetSource({AssetLoader? loader}) =>
     JsonAssetSource(loader ?? fileAssetLoader);
@@ -37,7 +41,7 @@ Future<Catalog> loadTestCatalog() async {
 final en = lookupAppLocalizations(const Locale('en'));
 
 /// Provider overrides with in-memory storage, a fixed clock, no artificial
-/// latency and file-based assets.
+/// latency and platform-aware bundled assets.
 List<Override> testOverrides({
   KeyValueStore? prefs,
   KeyValueStore? secure,
@@ -71,7 +75,7 @@ Future<ProviderContainer> pumpApp(
   return container;
 }
 
-/// `pumpAndSettle` after letting real async work (file reads) complete.
+/// Pumps after allowing asynchronous asset loading to complete.
 Future<void> settle(WidgetTester tester) async {
   await tester.runAsync(
     () => Future<void>.delayed(const Duration(milliseconds: 50)),
