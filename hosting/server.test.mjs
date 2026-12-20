@@ -374,3 +374,35 @@ test('customer favorites require authentication, enforce one target, and rely on
   assert.equal(calls.at(-1).url.searchParams.get('id'),'eq.aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
   assert.equal(calls.at(-1).options.headers.Prefer,'return=representation');
 });
+
+
+test('admin customer directory requires a bearer token and relies on profile RLS for row visibility',async t=>{
+  const calls=[];
+  const server=api(async(url,options)=>{
+    calls.push({url,options});
+    return Response.json([{
+      id:'11111111-1111-4111-8111-111111111111',
+      display_name:'Customer One',
+      contact_email:'customer@example.com',
+      phone:'+855 123 4567',
+      home_country:'Cambodia',
+      created_at:'2026-12-20T00:00:00.000Z'
+    }]);
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  const send=(path,params={})=>fetch('http://127.0.0.1:'+server.address().port+path,params);
+  assert.equal((await send('/v1/admin/customers')).status,401);
+  assert.equal(calls.length,0);
+
+  const token='header.'+Buffer.from(JSON.stringify({sub:'11111111-1111-4111-8111-111111111111'})).toString('base64url')+'.signature';
+  const response=await send('/v1/admin/customers',{headers:{authorization:'Bearer '+token}});
+  assert.equal(response.status,200);
+  const rows=await response.json();
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].contact_email,'customer@example.com');
+  assert.equal(calls[0].url.pathname,'/rest/v1/profiles');
+  assert.equal(calls[0].url.searchParams.get('order'),'created_at.desc');
+  assert.equal(calls[0].url.searchParams.get('select'),'id,display_name,contact_email,phone,home_country,created_at');
+  assert.equal(calls[0].options.headers.Authorization,'Bearer '+token);
+});
