@@ -29,6 +29,7 @@ const routes = new Map([
   ['GET /v1/bookings', 'booking_requests?order=created_at.desc'],
   ['GET /v1/favorites', 'favorites?select=id,created_at,destination_id,trip_id,destinations(id,name,province,image_asset),trips(id,title,destination_id,image_asset)&order=created_at.desc'],
   ['GET /v1/admin/bookings', 'booking_requests?order=created_at.desc'],
+  ['GET /v1/admin/customers', 'profiles?select=id,display_name,contact_email,phone,home_country,created_at&order=created_at.desc'],
   ['POST /v1/bookings', 'rpc/request_trip'],
   ['POST /v1/bookings/payment', 'rpc/submit_aba_payment'],
   ['POST /v1/admin/bookings/payment', 'rpc/admin_review_payment'],
