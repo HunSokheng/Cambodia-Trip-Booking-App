@@ -163,13 +163,12 @@ function matchFavoriteRoute(method, pathname) {
   if (pathname === '/v1/favorites' && method === 'POST') {
     return { kind: 'create', path: 'favorites' };
   }
-  const match = new RegExp('^/v1/favorites/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})
+  const match = new RegExp('^/v1/favorites/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$', 'i').exec(pathname);
   if (match && method === 'DELETE') {
     return { kind: 'delete', path: 'favorites?id=eq.' + encodeURIComponent(match[1]) };
   }
   return null;
 }
-
 function getJwtSubject(authorization) {
   const token = authorization?.startsWith('Bearer ') ? authorization.slice(7) : '';
   const payload = token.split('.')[1];
@@ -263,6 +262,7 @@ export function api(upstream = fetch) {
       headers.Authorization = token;
     }
     let body;
+    let favoriteUserId;
     if (['POST','PATCH','PUT'].includes(method) && !logout) {
       try {
         const data = await readBody(req, catalog ? 65536 : 16384);
@@ -272,10 +272,9 @@ export function api(upstream = fetch) {
           const hasTrip = Object.hasOwn(data, 'trip_id');
           const target = hasDestination ? data.destination_id : data.trip_id;
           if (Object.keys(data).length !== 1 || hasDestination === hasTrip || !catalogSlug(target)) throw Error();
-          // The JWT subject only supplies the candidate owner ID; Supabase validates the bearer token and RLS enforces auth.uid().
-          const userId = getJwtSubject(req.headers.authorization);
-          if (!userId) return send(401,{error:'Sign in required'});
-          body = JSON.stringify({...data,user_id:userId});
+          // Supabase validates the bearer token and RLS enforces auth.uid(); this ID is only a candidate owner.
+          favoriteUserId = getJwtSubject(req.headers.authorization);
+          if (!favoriteUserId) return send(401,{error:'Sign in required'});
         }
         if (catalog && method === 'PATCH') data.updated_at = new Date().toISOString();
         if ((login || register || recovery) && (typeof data.email !== 'string' || data.email.trim().length < 3 || data.email.length > 254)) throw Error();
@@ -283,179 +282,7 @@ export function api(upstream = fetch) {
         if (passwordUpdate && (typeof data.password !== 'string' || data.password.length < 8 || data.password.length > 1024)) throw Error();
         if (register && (typeof data.fullName !== 'string' || data.fullName.trim().length < 2 || data.fullName.length > 120)) throw Error();
         if (refresh && (typeof data.refresh_token !== 'string' || data.refresh_token.length < 20 || data.refresh_token.length > 4096)) throw Error();
-        body = JSON.stringify(favorite?.kind === 'create' ? {...data,user_id:getJwtSubject(req.headers.authorization)} : login ? {email:data.email,password:data.password} : register ? {email:data.email,password:data.password,data:{full_name:data.fullName.trim()}} : recovery ? {email:data.email.trim()} : passwordUpdate ? {password:data.password} : data);
-      } catch { return send(400,{error:'Invalid input'}); }
-    }
-    if ((catalog && ['POST','PATCH','DELETE'].includes(method)) || (favorite && ['POST','DELETE'].includes(method))) {
-      headers.Prefer = 'return=representation';
-    }
-    try {
-      const url = new URL((login || register || refresh || logout || recovery || passwordUpdate ? '/auth/v1/' : '/rest/v1/') + path, base);
-      if (register) {
-        if (!WEB_ORIGIN) return send(503,{error:'Account registration is not configured'});
-        url.searchParams.set('redirect_to', WEB_ORIGIN + '/auth/sign-in');
-      }
-      if (recovery) {
-        if (!WEB_ORIGIN) return send(503,{error:'Password recovery is not configured'});
-        url.searchParams.set('redirect_to', WEB_ORIGIN + '/auth/reset-password');
-      }
-      if (method === 'GET' && normalizedPath === '/v1/profile') {
-        // Use the JWT subject only to narrow the query; Supabase validates the bearer token upstream.
-        const subject = getJwtSubject(req.headers.authorization);
-        if (!subject) return send(401,{error:'Sign in required'});
-        url.searchParams.set('id','eq.' + subject);
-      }
-      const upstreamMethod = passwordUpdate ? 'PUT' : method;
-      const response = await upstream(url,{method:upstreamMethod,headers,body,redirect:'error',signal:AbortSignal.timeout(7000)});
-      if (!response.ok) {
-        const code = [400,401,403,409,422,429].includes(response.status) ? response.status : 503;
-        return send(code,{error:'Request unsuccessful'});
-      }
-      if (logout || path === 'rpc/save_traveller') return send(204);
-      const data = await response.json();
-      if (favorite) {
-        if (!Array.isArray(data)) throw Error();
-        if (method !== 'GET' && data.length === 0) return send(404,{error:'Favorite not found'});
-        return send(method === 'POST' ? 201 : 200, data);
-      }
-      if (catalog) {
-        if (!Array.isArray(data)) throw Error();
-        if (method !== 'GET' && data.length === 0) return send(404,{error:'Record not found'});
-        return send(method === 'POST' ? 201 : 200, data);
-      }
-      if (login || register || refresh) {
-        if (!data.access_token) {
-          if (register) return send(202,{requires_email_confirmation:true});
-          throw Error();
-        }
-        return send(200,{access_token:data.access_token,refresh_token:data.refresh_token ?? null});
-      }
-      if (method === 'GET' && !Array.isArray(data) && normalizedPath !== '/v1/me/role') throw Error();
-      send(200,normalizedPath === '/health/ready' ? {status:'ready'} : data);
-    } catch { send(503,{error:'Service unavailable'}); }
-  });
-}
-, 'i').exec(pathname);
-  if (match && method === 'DELETE') {
-    return { kind: 'delete', path: 'favorites?id=eq.' + encodeURIComponent(match[1]) };
-  }
-  return null;
-}
-
-function getJwtSubject(authorization) {
-  const token = authorization?.startsWith('Bearer ') ? authorization.slice(7) : '';
-  const payload = token.split('.')[1];
-  if (!payload) return null;
-
-  try {
-    const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    return typeof claims.sub === 'string' &&
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(claims.sub)
-      ? claims.sub
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-async function readBody(req, maxLength = 16384) {
-  if (req.headers['content-type']?.split(';')[0] !== 'application/json') throw Error();
-  let length = 0;
-  const chunks = [];
-  for await (const chunk of req) {
-    length += chunk.length;
-    if (length > maxLength) throw Error();
-    chunks.push(chunk);
-  }
-  const data = JSON.parse(Buffer.concat(chunks).toString());
-  if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error();
-  return data;
-}
-
-export function api(upstream = fetch) {
-  return createServer({requestTimeout: 15000, headersTimeout: 10000}, async (req, res) => {
-    const id = randomUUID();
-    const method = req.method === 'HEAD' ? 'GET' : req.method;
-    let pathname;
-    try {
-      pathname = new URL(req.url, 'http://localhost').pathname;
-    } catch {
-      pathname = '';
-    }
-    // Match by pathname so harmless query strings and trailing slashes do
-    // not turn valid API requests into false 404 responses.
-    let normalizedPath = pathname;
-    while (normalizedPath.length > 1 && normalizedPath.endsWith('/')) {
-      normalizedPath = normalizedPath.slice(0, -1);
-    }
-    const route = method + ' ' + normalizedPath;
-    const catalog = matchCatalogRoute(method, normalizedPath);
-    const favorite = matchFavoriteRoute(method, normalizedPath);
-    const path = routes.get(route) ?? catalog?.path ?? favorite?.path;
-    function send(code, body) {
-      console.info(JSON.stringify({id, code, route: path ? route : normalizedPath === '/' ? 'root' : 'other'}));
-      res.writeHead(code, {
-        'Content-Type':'application/json', 'Cache-Control':'no-store',
-        'X-Content-Type-Options':'nosniff', 'X-Request-ID':id,
-        'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'",
-        'Strict-Transport-Security':'max-age=31536000', Vary:'Origin',
-      });
-      res.end(method === 'HEAD' || code === 204 ? undefined : JSON.stringify(body));
-    }
-    if (req.headers.origin) {
-      if (!WEB_ORIGIN || WEB_ORIGIN !== req.headers.origin) return send(403,{error:'Origin denied'});
-      res.setHeader('Access-Control-Allow-Origin', WEB_ORIGIN);
-      res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type');
-      res.setHeader('Access-Control-Allow-Methods','GET, POST, PATCH, DELETE, HEAD, OPTIONS');
-      if (method === 'OPTIONS') return send(204);
-    }
-    if (method === 'GET' && normalizedPath === '/') {
-      return send(200, {
-        service: 'Cambodia Trip Booking API',
-        status: 'online',
-        health: '/health/live',
-      });
-    }
-    if (route === 'GET /health/live') return send(200,{status:'alive'});
-    if (!path) return send(404,{error:'Unknown route'});
-    const login = normalizedPath === '/v1/login';
-    const register = normalizedPath === '/v1/register';
-    const refresh = normalizedPath === '/v1/refresh';
-    const logout = normalizedPath === '/v1/logout';
-    const recovery = normalizedPath === '/v1/password/recovery';
-    const passwordUpdate = normalizedPath === '/v1/password/update';
-    const headers = {apikey:key, 'Content-Type':'application/json'};
-    if (!login && !register && !refresh && !recovery && (['POST','PATCH','PUT','DELETE'].includes(method) || ['/v1/profile','/v1/bookings','/v1/favorites','/v1/me/role'].includes(normalizedPath) || normalizedPath.startsWith('/v1/admin/'))) {
-      const token = req.headers.authorization;
-      const bearer = token?.startsWith('Bearer ') ? token.slice(7) : '';
-      const parts = bearer.split('.');
-      if (parts.length !== 3 || parts.some(part => !/^[A-Za-z0-9_-]+$/.test(part))) {
-        return send(401,{error:'Sign in required'});
-      }
-      headers.Authorization = token;
-    }
-    let body;
-    if (['POST','PATCH','PUT'].includes(method) && !logout) {
-      try {
-        const data = await readBody(req, catalog ? 65536 : 16384);
-        if (catalog && !validCatalogPayload(catalog.resource, method, data)) throw Error();
-        if (favorite?.kind === 'create') {
-          const hasDestination = Object.hasOwn(data, 'destination_id');
-          const hasTrip = Object.hasOwn(data, 'trip_id');
-          const target = hasDestination ? data.destination_id : data.trip_id;
-          if (Object.keys(data).length !== 1 || hasDestination === hasTrip || !catalogSlug(target)) throw Error();
-          // The JWT subject only supplies the candidate owner ID; Supabase validates the bearer token and RLS enforces auth.uid().
-          const userId = getJwtSubject(req.headers.authorization);
-          if (!userId) return send(401,{error:'Sign in required'});
-          body = JSON.stringify({...data,user_id:userId});
-        }
-        if (catalog && method === 'PATCH') data.updated_at = new Date().toISOString();
-        if ((login || register || recovery) && (typeof data.email !== 'string' || data.email.trim().length < 3 || data.email.length > 254)) throw Error();
-        if ((login || register) && (typeof data.password !== 'string' || data.password.length < 1 || data.password.length > 1024)) throw Error();
-        if (passwordUpdate && (typeof data.password !== 'string' || data.password.length < 8 || data.password.length > 1024)) throw Error();
-        if (register && (typeof data.fullName !== 'string' || data.fullName.trim().length < 2 || data.fullName.length > 120)) throw Error();
-        if (refresh && (typeof data.refresh_token !== 'string' || data.refresh_token.length < 20 || data.refresh_token.length > 4096)) throw Error();
-        body = JSON.stringify(login ? {email:data.email,password:data.password} : register ? {email:data.email,password:data.password,data:{full_name:data.fullName.trim()}} : recovery ? {email:data.email.trim()} : passwordUpdate ? {password:data.password} : data);
+        body = JSON.stringify(favorite?.kind === 'create' ? {...data,user_id:favoriteUserId} : login ? {email:data.email,password:data.password} : register ? {email:data.email,password:data.password,data:{full_name:data.fullName.trim()}} : recovery ? {email:data.email.trim()} : passwordUpdate ? {password:data.password} : data);
       } catch { return send(400,{error:'Invalid input'}); }
     }
     if ((catalog && ['POST','PATCH','DELETE'].includes(method)) || (favorite && ['POST','DELETE'].includes(method))) {
