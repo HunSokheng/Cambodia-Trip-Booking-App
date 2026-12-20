@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 
-const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY: key, WEB_ORIGIN } = process.env;
+const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY: key, SUPABASE_SERVICE_ROLE_KEY: serviceRoleKey, WEB_ORIGIN } = process.env;
 if (!SUPABASE_URL) {
   throw new Error('Missing required environment variable: SUPABASE_URL');
 }
@@ -219,7 +219,8 @@ export function api(upstream = fetch) {
     const route = method + ' ' + normalizedPath;
     const catalog = matchCatalogRoute(method, normalizedPath);
     const favorite = matchFavoriteRoute(method, normalizedPath);
-    const path = routes.get(route) ?? catalog?.path ?? favorite?.path;
+    const adminCustomerCreate = method === 'POST' && normalizedPath === '/v1/admin/customers';
+    const path = routes.get(route) ?? catalog?.path ?? favorite?.path ?? (adminCustomerCreate ? 'admin_customer_create' : undefined);
     function send(code, body) {
       console.info(JSON.stringify({id, code, route: path ? route : normalizedPath === '/' ? 'root' : 'other'}));
       res.writeHead(code, {
@@ -264,10 +265,24 @@ export function api(upstream = fetch) {
     }
     let body;
     let favoriteUserId;
+    let adminCustomerInput;
     if (['POST','PATCH','PUT'].includes(method) && !logout) {
       try {
         const data = await readBody(req, catalog ? 65536 : 16384);
         if (catalog && !validCatalogPayload(catalog.resource, method, data)) throw Error();
+        if (adminCustomerCreate) {
+          const allowedFields = new Set(['email', 'fullName', 'phone', 'homeCountry']);
+          const email = typeof data.email === 'string' ? data.email.trim().toLowerCase() : '';
+          const fullName = typeof data.fullName === 'string' ? data.fullName.trim() : '';
+          const phone = data.phone === undefined ? '' : data.phone;
+          const homeCountry = data.homeCountry === undefined ? '' : data.homeCountry;
+          if (Object.keys(data).some(field => !allowedFields.has(field)) ||
+              !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
+              !validText(fullName, 120, 2) ||
+              !validText(phone, 32) ||
+              !validText(homeCountry, 100)) throw Error();
+          adminCustomerInput = {email, fullName, phone:phone.trim(), homeCountry:homeCountry.trim()};
+        }
         if (favorite?.kind === 'create') {
           const hasDestination = Object.hasOwn(data, 'destination_id');
           const hasTrip = Object.hasOwn(data, 'trip_id');
@@ -290,6 +305,76 @@ export function api(upstream = fetch) {
       headers.Prefer = 'return=representation';
     }
     try {
+      if (adminCustomerCreate) {
+        // A valid JWT shape is not proof of identity: ask Supabase to resolve the role
+        // using the caller's bearer token before using the server-only Admin API key.
+        const roleUrl = new URL('/rest/v1/rpc/current_user_role', base);
+        const roleResponse = await upstream(roleUrl, {
+          method:'GET', headers, redirect:'error', signal:AbortSignal.timeout(7000),
+        });
+        if (!roleResponse.ok) {
+          const code = roleResponse.status === 401 ? 401 : roleResponse.status === 403 ? 403 : 503;
+          return send(code,{error:code === 503 ? 'Service unavailable' : 'Administrator access required'});
+        }
+        const role = await roleResponse.json();
+        if (!['owner','admin','super_admin'].includes(role)) {
+          return send(403,{error:'Administrator access required'});
+        }
+        if (!serviceRoleKey) {
+          return send(503,{error:'Customer creation is not configured',code:'ADMIN_CREATE_NOT_CONFIGURED'});
+        }
+
+        const adminHeaders = {
+          apikey:serviceRoleKey,
+          Authorization:'Bearer '+serviceRoleKey,
+          'Content-Type':'application/json',
+        };
+        const inviteUrl = new URL('/auth/v1/invite', base);
+        const inviteResponse = await upstream(inviteUrl, {
+          method:'POST',
+          headers:adminHeaders,
+          body:JSON.stringify({email:adminCustomerInput.email,data:{full_name:adminCustomerInput.fullName}}),
+          redirect:'error',
+          signal:AbortSignal.timeout(7000),
+        });
+        if (!inviteResponse.ok) {
+          if (inviteResponse.status === 429) return send(429,{error:'Too many attempts. Wait a moment and try again.',code:'AUTH_RATE_LIMITED'});
+          const code = [400,401,403,409,422].includes(inviteResponse.status)
+            ? (inviteResponse.status === 422 ? 409 : inviteResponse.status)
+            : 503;
+          return send(code,{error:code === 409 ? 'An account with this email may already exist.' : 'Customer invitation failed'});
+        }
+        const invited = await inviteResponse.json();
+        const userId = invited?.id;
+        if (typeof userId !== 'string' ||
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
+          return send(503,{error:'Customer invitation could not be completed'});
+        }
+
+        const profileUrl = new URL('/rest/v1/profiles', base);
+        profileUrl.searchParams.set('id','eq.'+userId);
+        const profileResponse = await upstream(profileUrl, {
+          method:'PATCH',
+          headers:{...adminHeaders,Prefer:'return=representation'},
+          body:JSON.stringify({phone:adminCustomerInput.phone,home_country:adminCustomerInput.homeCountry}),
+          redirect:'error',
+          signal:AbortSignal.timeout(7000),
+        });
+        let profiles = [];
+        if (profileResponse.ok) {
+          profiles = await profileResponse.json();
+        }
+        if (!profileResponse.ok || !Array.isArray(profiles) || profiles.length !== 1) {
+          // Avoid leaving an invited Auth user without the matching profile data.
+          const rollbackUrl = new URL('/auth/v1/admin/users/'+encodeURIComponent(userId), base);
+          await upstream(rollbackUrl, {
+            method:'DELETE', headers:adminHeaders, redirect:'error',
+            signal:AbortSignal.timeout(7000),
+          }).catch(() => null);
+          return send(503,{error:'Customer profile could not be completed'});
+        }
+        return send(201,profiles[0]);
+      }
       const url = new URL((login || register || refresh || logout || recovery || passwordUpdate ? '/auth/v1/' : '/rest/v1/') + path, base);
       if (register) {
         if (!WEB_ORIGIN) return send(503,{error:'Account registration is not configured'});

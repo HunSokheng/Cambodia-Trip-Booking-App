@@ -1,0 +1,84 @@
+name: Backend Security Scans
+
+on:
+  pull_request:
+    branches:
+      - feature/supabase-backend
+      - develop
+      - main
+  push:
+    branches:
+      - feature/supabase-backend
+      - develop
+      - main
+    paths:
+      - "hosting/**"
+      - "lib/**"
+      - "supabase/**"
+      - ".github/workflows/security-scan.yml"
+  schedule:
+    - cron: "41 2 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-security-scan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sast-and-secrets:
+    name: Static analysis and secret detection
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        run: |
+          set +e
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+            --user "$(id -u):$(id -g)" \
+            -v "$GITHUB_WORKSPACE:/repo:ro" -v "$RUNNER_TEMP:/reports" -w /repo \
+            ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            detect --source=/repo --redact --verbose --no-banner --report-format json --report-path=/reports/gitleaks.json
+          scan_status=$?
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report = Path("/reports/gitleaks.json")
+          if report.exists():
+              for finding in json.loads(report.read_text()):
+                  print(
+                      "Gitleaks finding:",
+                      finding.get("RuleID", "unknown-rule"),
+                      finding.get("File", "unknown-file"),
+                      f"line {finding.get('StartLine', '?')}",
+                      f"commit {str(finding.get('Commit', ''))[:12]}",
+                  )
+          PY
+          exit "$scan_status"
+
+      - name: Install pinned Semgrep
+        run: |
+          python3 -m venv /tmp/semgrep-venv
+          /tmp/semgrep-venv/bin/python -m pip install --disable-pip-version-check semgrep==1.190.0
+
+      - name: Run Semgrep security rules
+        run: |
+          /tmp/semgrep-venv/bin/semgrep scan \
+            --config p/security-audit \
+            --config p/secrets \
+            --error \
+            --no-git-ignore \
+            --exclude .dart_tool \
+            --exclude build \
+            --exclude .flutter-plugins \
+            --exclude .packages \
+            --exclude node_modules \
+            --exclude dist \
+            --exclude pubspec.lock \
+            .
