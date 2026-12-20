@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 process.env.SUPABASE_URL='https://test.supabase.co';
 process.env.SUPABASE_PUBLISHABLE_KEY='sb_publishable_test';
 process.env.WEB_ORIGIN='https://app.example.org';
+process.env.SUPABASE_SERVICE_ROLE_KEY='service-role-fixture';
 const {api}=await import('./server.mjs');
 test('API boundaries, root response, query strings, and authentication forwarding',async t=>{
   const calls=[];
@@ -433,4 +434,82 @@ test('duplicate signup stays non-enumerating and asks the user to check or recov
   });
   assert.equal(response.status,202);
   assert.deepEqual(await response.json(),{requires_email_confirmation:true});
+});
+
+
+test('admin customer creation verifies the live administrator role before inviting and updating the profile',async t=>{
+  const calls=[];
+  const userId='22222222-2222-4222-8222-222222222222';
+  const server=api(async(url,options)=>{
+    calls.push({url,options});
+    if(url.pathname==='/rest/v1/rpc/current_user_role') return Response.json('admin');
+    if(url.pathname==='/auth/v1/invite') return Response.json({id:userId,email:'new@example.org'});
+    if(url.pathname==='/rest/v1/profiles') return Response.json([{
+      id:userId,display_name:'New Customer',contact_email:'new@example.org',
+      phone:'+85512345678',home_country:'Cambodia',created_at:'2026-12-20T00:00:00.000Z'
+    }]);
+    throw new Error('Unexpected upstream request');
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  const token='Bearer header.'+Buffer.from(JSON.stringify({sub:'11111111-1111-4111-8111-111111111111'})).toString('base64url')+'.signature';
+  const response=await fetch('http://127.0.0.1:'+server.address().port+'/v1/admin/customers',{
+    method:'POST',
+    headers:{authorization:token,'content-type':'application/json'},
+    body:JSON.stringify({email:' NEW@example.org ',fullName:' New Customer ',phone:'+85512345678',homeCountry:'Cambodia'}),
+  });
+  assert.equal(response.status,201);
+  const result=await response.json();
+  assert.equal(result.id,userId);
+  assert.deepEqual(calls.map(call=>call.url.pathname),[
+    '/rest/v1/rpc/current_user_role','/auth/v1/invite','/rest/v1/profiles'
+  ]);
+  assert.equal(calls[0].options.headers.Authorization,token);
+  assert.equal(calls[1].options.headers.Authorization,'Bearer service-role-fixture');
+  assert.deepEqual(JSON.parse(calls[1].options.body),{
+    email:'new@example.org',data:{full_name:'New Customer'}
+  });
+  assert.equal(calls[2].url.searchParams.get('id'),'eq.'+userId);
+  assert.deepEqual(JSON.parse(calls[2].options.body),{
+    phone:'+85512345678',home_country:'Cambodia'
+  });
+});
+
+test('admin customer creation rejects non-admin roles and invalid input without privileged calls',async t=>{
+  let calls=0;
+  const server=api(async()=>{calls++;return Response.json('operator');});
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  const token='Bearer header.'+Buffer.from(JSON.stringify({sub:'11111111-1111-4111-8111-111111111111'})).toString('base64url')+'.signature';
+  const send=body=>fetch('http://127.0.0.1:'+server.address().port+'/v1/admin/customers',{
+    method:'POST',headers:{authorization:token,'content-type':'application/json'},body:JSON.stringify(body),
+  });
+  assert.equal((await send({email:'new@example.org',fullName:'New Customer'})).status,403);
+  assert.equal(calls,1);
+  assert.equal((await send({email:'not-an-email',fullName:'New Customer'})).status,400);
+  assert.equal((await send({email:'new@example.org',fullName:'X',role:'admin'})).status,400);
+  assert.equal(calls,1);
+});
+
+test('admin customer creation rolls back the invited Auth user if profile completion fails',async t=>{
+  const calls=[];
+  const userId='33333333-3333-4333-8333-333333333333';
+  const server=api(async(url,options)=>{
+    calls.push({url,options});
+    if(url.pathname==='/rest/v1/rpc/current_user_role') return Response.json('owner');
+    if(url.pathname==='/auth/v1/invite') return Response.json({id:userId});
+    if(url.pathname==='/rest/v1/profiles') return Response.json([]);
+    if(url.pathname==='/auth/v1/admin/users/'+userId) return Response.json({});
+    throw new Error('Unexpected upstream request');
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  const token='Bearer header.'+Buffer.from(JSON.stringify({sub:'11111111-1111-4111-8111-111111111111'})).toString('base64url')+'.signature';
+  const response=await fetch('http://127.0.0.1:'+server.address().port+'/v1/admin/customers',{
+    method:'POST',headers:{authorization:token,'content-type':'application/json'},
+    body:JSON.stringify({email:'new@example.org',fullName:'New Customer'}),
+  });
+  assert.equal(response.status,503);
+  assert.equal(calls.at(-1).options.method,'DELETE');
+  assert.equal(calls.at(-1).url.pathname,'/auth/v1/admin/users/'+userId);
 });
