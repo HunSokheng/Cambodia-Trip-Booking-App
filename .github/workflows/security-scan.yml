@@ -39,10 +39,27 @@ jobs:
 
       - name: Run Gitleaks
         run: |
+          set +e
           docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
-            -v "$GITHUB_WORKSPACE:/repo:ro" -w /repo \
+            -v "$GITHUB_WORKSPACE:/repo:ro" -v "$RUNNER_TEMP:/reports" -w /repo \
             ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
-            detect --source=/repo --redact --no-banner
+            detect --source=/repo --redact --no-banner --report-format json --report-path=/reports/gitleaks.json
+          scan_status=$?
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report = Path("/reports/gitleaks.json")
+          if report.exists():
+              for finding in json.loads(report.read_text()):
+                  print(
+                      "Gitleaks finding:",
+                      finding.get("RuleID", "unknown-rule"),
+                      finding.get("File", "unknown-file"),
+                      f"line {finding.get('StartLine', '?')}",
+                      f"commit {str(finding.get('Commit', ''))[:12]}",
+                  )
+          PY
+          exit "$scan_status"
 
       - name: Install pinned Semgrep
         run: |
