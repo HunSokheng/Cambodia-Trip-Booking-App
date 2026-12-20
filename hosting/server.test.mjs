@@ -348,7 +348,7 @@ test('customer favorites require authentication, enforce one target, and rely on
   const send=(path,params={})=>fetch('http://127.0.0.1:'+server.address().port+path,params);
   assert.equal((await send('/v1/favorites')).status,401);
   assert.equal((await send('/v1/favorites',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({trip_id:'angkor_temple'})})).status,401);
-  assert.equal((await send('/v1/favorites/favorite-1',{method:'DELETE',headers:{authorization:'Bearer '+token}})).status,404);
+  assert.equal((await send('/v1/favorites/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',{method:'DELETE'})).status,401);
   assert.equal(calls.length,0);
 
   const headers={authorization:'Bearer '+token,'content-type':'application/json'};
