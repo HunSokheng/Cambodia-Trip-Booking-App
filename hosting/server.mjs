@@ -277,7 +277,7 @@ export function api(upstream = fetch) {
           const phone = data.phone === undefined ? '' : data.phone;
           const homeCountry = data.homeCountry === undefined ? '' : data.homeCountry;
           if (Object.keys(data).some(field => !allowedFields.has(field)) ||
-              !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254 ||
+              !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
               !validText(fullName, 120, 2) ||
               !validText(phone, 32) ||
               !validText(homeCountry, 100)) throw Error();
