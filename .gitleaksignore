@@ -1,0 +1,3 @@
+# False positive: this value is a static local-preference storage identifier, not a credential.
+# The current source line also carries a gitleaks:allow comment.
+696db9f338bc408e01b55cdba007fe07163846e1:lib/features/favorites/data/favorites_repository.dart:generic-api-key:9
