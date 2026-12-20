@@ -401,8 +401,36 @@ test('admin customer directory requires a bearer token and relies on profile RLS
   const rows=await response.json();
   assert.equal(rows.length,1);
   assert.equal(rows[0].contact_email,'customer@example.com');
-  assert.equal(calls[0].url.pathname,'/rest/v1/profiles');
-  assert.equal(calls[0].url.searchParams.get('order'),'created_at.desc');
-  assert.equal(calls[0].url.searchParams.get('select'),'id,display_name,contact_email,phone,home_country,created_at');
+  assert.equal(calls[0].url.pathname,'/rest/v1/rpc/admin_list_customers');
   assert.equal(calls[0].options.headers.Authorization,'Bearer '+token);
+});
+
+
+test('login failures return a safe actionable credentials message',async t=>{
+  const server=api(async()=>Response.json({error:'invalid_credentials'},{status:400}));
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  const response=await fetch('http://127.0.0.1:'+server.address().port+'/v1/login',{
+    method:'POST',
+    headers:{'content-type':'application/json'},
+    body:JSON.stringify({email:'admin@example.org',password:'wrong-password'}),
+  });
+  assert.equal(response.status,401);
+  assert.deepEqual(await response.json(),{
+    error:'Invalid email or password. Use Forgot password to reset it.',
+    code:'AUTH_INVALID_CREDENTIALS',
+  });
+});
+
+test('duplicate signup stays non-enumerating and asks the user to check or recover access',async t=>{
+  const server=api(async()=>Response.json({user:{id:'existing-user-fixture'}}));
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  const response=await fetch('http://127.0.0.1:'+server.address().port+'/v1/register',{
+    method:'POST',
+    headers:{'content-type':'application/json'},
+    body:JSON.stringify({email:'existing@example.org',password:'valid-password-123',fullName:'Existing User'}),
+  });
+  assert.equal(response.status,202);
+  assert.deepEqual(await response.json(),{requires_email_confirmation:true});
 });
