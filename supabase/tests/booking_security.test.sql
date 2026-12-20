@@ -1,5 +1,5 @@
 begin;
-select plan(19);
+select plan(29);
 
 select ok(
   (select relrowsecurity from pg_class where oid = 'public.booking_requests'::regclass),
@@ -93,6 +93,67 @@ select ok(
   (select prosecdef from pg_proc where oid =
     'public.admin_review_payment(uuid,boolean,text)'::regprocedure),
   'administrator payment review uses a server-privileged function'
+);
+
+
+select ok(
+  exists (
+    select 1 from information_schema.triggers
+    where event_object_schema = 'auth'
+      and event_object_table = 'users'
+      and trigger_name = 'on_auth_user_created'
+  ),
+  'new Auth users have an automatic profile creation trigger'
+);
+select ok(
+  (select prosecdef from pg_proc where oid = 'private.handle_new_auth_user()'::regprocedure),
+  'profile creation trigger uses a server-privileged function'
+);
+select ok(
+  not has_function_privilege('anon', 'private.handle_new_auth_user()', 'execute')
+    and not has_function_privilege('authenticated', 'private.handle_new_auth_user()', 'execute'),
+  'clients cannot directly execute the profile trigger function'
+);
+select lives_ok(
+  $
+    insert into auth.users (
+      id, aud, role, email, encrypted_password, raw_user_meta_data
+    ) values (
+      'f0000000-0000-4000-8000-000000000001',
+      'authenticated',
+      'authenticated',
+      'profile-trigger-test@example.invalid',
+      '',
+      '{"full_name":"Profile Trigger Test"}'::jsonb
+    )
+  $,
+  'creating an Auth user succeeds and fires the profile trigger'
+);
+select is(
+  (select display_name from public.profiles where id = 'f0000000-0000-4000-8000-000000000001'),
+  'Profile Trigger Test',
+  'profile trigger copies the new user's display name'
+);
+select is(
+  (select contact_email from public.profiles where id = 'f0000000-0000-4000-8000-000000000001'),
+  'profile-trigger-test@example.invalid',
+  'profile trigger copies the new user's email'
+);
+select ok(
+  (select prosecdef from pg_proc where oid = 'public.admin_list_customers()'::regprocedure),
+  'admin customer directory uses a server-privileged RPC'
+);
+select ok(
+  not has_function_privilege('anon', 'public.admin_list_customers()', 'execute'),
+  'anonymous users cannot read the admin customer directory'
+);
+select ok(
+  has_function_privilege('authenticated', 'public.admin_list_customers()', 'execute'),
+  'authenticated callers may invoke the RPC which enforces the admin role'
+);
+select ok(
+  position('private.is_admin' in pg_get_functiondef('public.admin_list_customers()'::regprocedure)) > 0,
+  'admin customer directory checks the caller's server-side admin role'
 );
 
 select * from finish();
