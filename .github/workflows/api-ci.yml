@@ -1,0 +1,40 @@
+name: API CI
+
+on:
+  push:
+    branches:
+      - feat/customer-favorites-api-20261220
+    paths:
+      - hosting/**
+      - .github/workflows/api-ci.yml
+  pull_request:
+    branches:
+      - feature/supabase-backend
+    paths:
+      - hosting/**
+      - .github/workflows/api-ci.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: API syntax and tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Check API syntax
+        working-directory: hosting
+        run: node --check server.mjs
+      - name: Run API tests
+        working-directory: hosting
+        run: node --test server.test.mjs
