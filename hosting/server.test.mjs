@@ -330,3 +330,47 @@ test('password update requires an authenticated session and uses Supabase Auth u
   assert.deepEqual(JSON.parse(calls[0].options.body),{password:'new-strong-password'});
   assert.equal(calls[0].options.headers.Authorization,'Bearer a.b.c');
 });
+
+
+test('customer favorites require authentication, enforce one target, and rely on Supabase RLS for ownership',async t=>{
+  const calls=[];
+  const userId='11111111-1111-4111-8111-111111111111';
+  const payload=Buffer.from(JSON.stringify({sub:userId})).toString('base64url');
+  const token='header.'+payload+'.signature';
+  const server=api(async(url,options)=>{
+    calls.push({url,options});
+    if(options.method==='POST') return Response.json([{id:'favorite-1',trip_id:'angkor_temple',user_id:userId}],{status:201});
+    if(options.method==='DELETE') return Response.json([{id:'favorite-1'}]);
+    return Response.json([{id:'favorite-1',trip_id:'angkor_temple',trips:{id:'angkor_temple',title:'Angkor Temple'}}]);
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  const send=(path,params={})=>fetch('http://127.0.0.1:'+server.address().port+path,params);
+  assert.equal((await send('/v1/favorites')).status,401);
+  assert.equal((await send('/v1/favorites',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({trip_id:'angkor_temple'})})).status,401);
+  assert.equal((await send('/v1/favorites/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',{method:'DELETE'})).status,401);
+  assert.equal(calls.length,0);
+
+  const headers={authorization:'Bearer '+token,'content-type':'application/json'};
+  const listed=await send('/v1/favorites',{headers:{authorization:headers.authorization}});
+  assert.equal(listed.status,200);
+  assert.equal(calls.at(-1).url.pathname,'/rest/v1/favorites');
+  assert.equal(calls.at(-1).url.searchParams.get('order'),'created_at.desc');
+  assert.ok(calls.at(-1).url.searchParams.get('select').includes('trips(id,title,destination_id,image_asset)'));
+  assert.equal(calls.at(-1).options.headers.Authorization,headers.authorization);
+
+  const created=await send('/v1/favorites',{method:'POST',headers,body:JSON.stringify({trip_id:'angkor_temple'})});
+  assert.equal(created.status,201);
+  assert.deepEqual(JSON.parse(calls.at(-1).options.body),{trip_id:'angkor_temple',user_id:userId});
+  assert.equal(calls.at(-1).options.headers.Prefer,'return=representation');
+
+  assert.equal((await send('/v1/favorites',{method:'POST',headers,body:JSON.stringify({trip_id:'angkor_temple',destination_id:'koh_rong'})})).status,400);
+  assert.equal((await send('/v1/favorites',{method:'POST',headers,body:JSON.stringify({trip_id:'angkor_temple',user_id:'22222222-2222-4222-8222-222222222222'})})).status,400);
+  assert.equal((await send('/v1/favorites',{method:'POST',headers,body:JSON.stringify({trip_id:'Invalid Slug'})})).status,400);
+
+  const deleted=await send('/v1/favorites/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',{method:'DELETE',headers:{authorization:headers.authorization}});
+  assert.equal(deleted.status,200);
+  assert.equal(calls.at(-1).url.pathname,'/rest/v1/favorites');
+  assert.equal(calls.at(-1).url.searchParams.get('id'),'eq.aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+  assert.equal(calls.at(-1).options.headers.Prefer,'return=representation');
+});

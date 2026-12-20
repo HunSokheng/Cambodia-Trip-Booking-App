@@ -27,6 +27,7 @@ const routes = new Map([
   ['GET /v1/me/role', 'rpc/current_user_role'],
   ['POST /v1/profile', 'rpc/save_traveller'],
   ['GET /v1/bookings', 'booking_requests?order=created_at.desc'],
+  ['GET /v1/favorites', 'favorites?select=id,created_at,destination_id,trip_id,destinations(id,name,province,image_asset),trips(id,title,destination_id,image_asset)&order=created_at.desc'],
   ['GET /v1/admin/bookings', 'booking_requests?order=created_at.desc'],
   ['POST /v1/bookings', 'rpc/request_trip'],
   ['POST /v1/bookings/payment', 'rpc/submit_aba_payment'],
@@ -155,6 +156,19 @@ function matchCatalogRoute(method, pathname) {
   return null;
 }
 
+function matchFavoriteRoute(method, pathname) {
+  if (pathname === '/v1/favorites' && method === 'GET') {
+    return { kind: 'list', path: routes.get('GET /v1/favorites') };
+  }
+  if (pathname === '/v1/favorites' && method === 'POST') {
+    return { kind: 'create', path: 'favorites' };
+  }
+  const match = new RegExp('^/v1/favorites/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$', 'i').exec(pathname);
+  if (match && method === 'DELETE') {
+    return { kind: 'delete', path: 'favorites?id=eq.' + encodeURIComponent(match[1]) };
+  }
+  return null;
+}
 function getJwtSubject(authorization) {
   const token = authorization?.startsWith('Bearer ') ? authorization.slice(7) : '';
   const payload = token.split('.')[1];
@@ -203,7 +217,8 @@ export function api(upstream = fetch) {
     }
     const route = method + ' ' + normalizedPath;
     const catalog = matchCatalogRoute(method, normalizedPath);
-    const path = routes.get(route) ?? catalog?.path;
+    const favorite = matchFavoriteRoute(method, normalizedPath);
+    const path = routes.get(route) ?? catalog?.path ?? favorite?.path;
     function send(code, body) {
       console.info(JSON.stringify({id, code, route: path ? route : normalizedPath === '/' ? 'root' : 'other'}));
       res.writeHead(code, {
@@ -237,7 +252,7 @@ export function api(upstream = fetch) {
     const recovery = normalizedPath === '/v1/password/recovery';
     const passwordUpdate = normalizedPath === '/v1/password/update';
     const headers = {apikey:key, 'Content-Type':'application/json'};
-    if (!login && !register && !refresh && !recovery && (['POST','PATCH','PUT','DELETE'].includes(method) || ['/v1/profile','/v1/bookings','/v1/me/role'].includes(normalizedPath) || normalizedPath.startsWith('/v1/admin/'))) {
+    if (!login && !register && !refresh && !recovery && (['POST','PATCH','PUT','DELETE'].includes(method) || ['/v1/profile','/v1/bookings','/v1/favorites','/v1/me/role'].includes(normalizedPath) || normalizedPath.startsWith('/v1/admin/'))) {
       const token = req.headers.authorization;
       const bearer = token?.startsWith('Bearer ') ? token.slice(7) : '';
       const parts = bearer.split('.');
@@ -247,20 +262,30 @@ export function api(upstream = fetch) {
       headers.Authorization = token;
     }
     let body;
+    let favoriteUserId;
     if (['POST','PATCH','PUT'].includes(method) && !logout) {
       try {
         const data = await readBody(req, catalog ? 65536 : 16384);
         if (catalog && !validCatalogPayload(catalog.resource, method, data)) throw Error();
+        if (favorite?.kind === 'create') {
+          const hasDestination = Object.hasOwn(data, 'destination_id');
+          const hasTrip = Object.hasOwn(data, 'trip_id');
+          const target = hasDestination ? data.destination_id : data.trip_id;
+          if (Object.keys(data).length !== 1 || hasDestination === hasTrip || !catalogSlug(target)) throw Error();
+          // Supabase validates the bearer token and RLS enforces auth.uid(); this ID is only a candidate owner.
+          favoriteUserId = getJwtSubject(req.headers.authorization);
+          if (!favoriteUserId) return send(401,{error:'Sign in required'});
+        }
         if (catalog && method === 'PATCH') data.updated_at = new Date().toISOString();
         if ((login || register || recovery) && (typeof data.email !== 'string' || data.email.trim().length < 3 || data.email.length > 254)) throw Error();
         if ((login || register) && (typeof data.password !== 'string' || data.password.length < 1 || data.password.length > 1024)) throw Error();
         if (passwordUpdate && (typeof data.password !== 'string' || data.password.length < 8 || data.password.length > 1024)) throw Error();
         if (register && (typeof data.fullName !== 'string' || data.fullName.trim().length < 2 || data.fullName.length > 120)) throw Error();
         if (refresh && (typeof data.refresh_token !== 'string' || data.refresh_token.length < 20 || data.refresh_token.length > 4096)) throw Error();
-        body = JSON.stringify(login ? {email:data.email,password:data.password} : register ? {email:data.email,password:data.password,data:{full_name:data.fullName.trim()}} : recovery ? {email:data.email.trim()} : passwordUpdate ? {password:data.password} : data);
+        body = JSON.stringify(favorite?.kind === 'create' ? {...data,user_id:favoriteUserId} : login ? {email:data.email,password:data.password} : register ? {email:data.email,password:data.password,data:{full_name:data.fullName.trim()}} : recovery ? {email:data.email.trim()} : passwordUpdate ? {password:data.password} : data);
       } catch { return send(400,{error:'Invalid input'}); }
     }
-    if (catalog && ['POST','PATCH','DELETE'].includes(method)) {
+    if ((catalog && ['POST','PATCH','DELETE'].includes(method)) || (favorite && ['POST','DELETE'].includes(method))) {
       headers.Prefer = 'return=representation';
     }
     try {
@@ -287,6 +312,11 @@ export function api(upstream = fetch) {
       }
       if (logout || path === 'rpc/save_traveller') return send(204);
       const data = await response.json();
+      if (favorite) {
+        if (!Array.isArray(data)) throw Error();
+        if (method !== 'GET' && data.length === 0) return send(404,{error:'Favorite not found'});
+        return send(method === 'POST' ? 201 : 200, data);
+      }
       if (catalog) {
         if (!Array.isArray(data)) throw Error();
         if (method !== 'GET' && data.length === 0) return send(404,{error:'Record not found'});
