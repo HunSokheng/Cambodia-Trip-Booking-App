@@ -48,7 +48,7 @@ test('CORS accepts only the configured origin and answers preflight', async () =
     'GET, POST, PATCH, DELETE, HEAD, OPTIONS');
 });
 
-test('public catalogue reads forward the publishable key and preserve query parameters', async () => {
+test('public catalogue reads use fixed upstream filters and the publishable key', async () => {
   let call;
   const result = await handleRequest(request('/v1/trips?lang=km', {
     headers: {origin: env.WEB_ORIGIN},
@@ -60,7 +60,7 @@ test('public catalogue reads forward the publishable key and preserve query para
   assert.deepEqual(await result.json(), [{id: 'angkor_wat'}]);
   assert.equal(call.url.pathname, '/rest/v1/trips');
   assert.equal(call.url.searchParams.get('status'), 'eq.published');
-  assert.equal(call.url.searchParams.get('lang'), 'km');
+  assert.equal(call.url.searchParams.has('lang'), false);
   assert.equal(call.options.headers.apikey, env.SUPABASE_PUBLISHABLE_KEY);
   assert.equal(call.options.redirect, 'error');
 });
