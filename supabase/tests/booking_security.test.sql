@@ -1,5 +1,5 @@
 begin;
-select plan(13);
+select plan(19);
 
 select ok(
   (select relrowsecurity from pg_class where oid = 'public.booking_requests'::regclass),
@@ -67,6 +67,32 @@ select ok(
   not (select prosecdef from pg_proc where oid =
     'public.cancel_trip_request(uuid)'::regprocedure),
   'cancellation RPC is SECURITY INVOKER at the exposed API boundary'
+);
+
+select ok(
+  has_column_privilege('authenticated', 'public.booking_requests', 'payment_status', 'UPDATE'),
+  'customers retain the column privilege required to submit a payment reference'
+);
+select ok(
+  not has_column_privilege('authenticated', 'public.booking_requests', 'status', 'UPDATE'),
+  'customers cannot directly change booking status'
+);
+select ok(
+  not has_column_privilege('authenticated', 'public.booking_requests', 'payment_verified_at', 'UPDATE'),
+  'customers cannot write payment verification timestamps'
+);
+select ok(
+  not has_column_privilege('authenticated', 'public.booking_requests', 'payment_verified_by', 'UPDATE'),
+  'customers cannot write payment verifier identity'
+);
+select ok(
+  not has_column_privilege('authenticated', 'public.booking_requests', 'payment_review_note', 'UPDATE'),
+  'customers cannot write administrator payment review notes'
+);
+select ok(
+  (select prosecdef from pg_proc where oid =
+    'public.admin_review_payment(uuid,boolean,text)'::regprocedure),
+  'administrator payment review uses a server-privileged function'
 );
 
 select * from finish();
