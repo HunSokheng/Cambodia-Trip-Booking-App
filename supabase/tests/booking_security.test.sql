@@ -132,12 +132,12 @@ select lives_ok(
 select is(
   (select display_name from public.profiles where id = 'f0000000-0000-4000-8000-000000000001'),
   'Profile Trigger Test',
-  'profile trigger copies the new user's display name'
+  'profile trigger copies the new user''s display name'
 );
 select is(
   (select contact_email from public.profiles where id = 'f0000000-0000-4000-8000-000000000001'),
   'profile-trigger-test@example.invalid',
-  'profile trigger copies the new user's email'
+  'profile trigger copies the new user''s email'
 );
 select ok(
   not (select prosecdef from pg_proc where oid = 'public.admin_list_customers()'::regprocedure),
@@ -153,7 +153,7 @@ select ok(
 );
 select ok(
   position('private.is_admin' in pg_get_functiondef('public.admin_list_customers()'::regprocedure)) > 0,
-  'admin customer directory checks the caller's server-side admin role'
+  'admin customer directory checks the caller''s server-side admin role'
 );
 select ok(
   position('private.is_customer_profile' in pg_get_functiondef('public.admin_list_customers()'::regprocedure)) > 0,
