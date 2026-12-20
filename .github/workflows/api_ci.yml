@@ -34,5 +34,9 @@ jobs:
           node-version: 22
       - name: Check API syntax
         run: node --check hosting/server.mjs
+      - name: Check Cloudflare Worker syntax
+        run: node --check hosting/worker.mjs
       - name: Run API regression tests
         run: node --test hosting/server.test.mjs
+      - name: Run Cloudflare Worker regression tests
+        run: node --test hosting/worker.test.mjs
