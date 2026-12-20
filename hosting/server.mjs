@@ -29,7 +29,7 @@ const routes = new Map([
   ['GET /v1/bookings', 'booking_requests?order=created_at.desc'],
   ['GET /v1/favorites', 'favorites?select=id,created_at,destination_id,trip_id,destinations(id,name,province,image_asset),trips(id,title,destination_id,image_asset)&order=created_at.desc'],
   ['GET /v1/admin/bookings', 'booking_requests?order=created_at.desc'],
-  ['GET /v1/admin/customers', 'profiles?select=id,display_name,contact_email,phone,home_country,created_at&order=created_at.desc'],
+  ['GET /v1/admin/customers', 'rpc/admin_list_customers'],
   ['POST /v1/bookings', 'rpc/request_trip'],
   ['POST /v1/bookings/payment', 'rpc/submit_aba_payment'],
   ['POST /v1/admin/bookings/payment', 'rpc/admin_review_payment'],
@@ -308,7 +308,13 @@ export function api(upstream = fetch) {
       const upstreamMethod = passwordUpdate ? 'PUT' : method;
       const response = await upstream(url,{method:upstreamMethod,headers,body,redirect:'error',signal:AbortSignal.timeout(7000)});
       if (!response.ok) {
-        const code = [400,401,403,409,422,429].includes(response.status) ? response.status : 503;
+        if (login && response.status === 400) {
+          return send(401,{error:'Invalid email or password. Use Forgot password to reset it.',code:'AUTH_INVALID_CREDENTIALS'});
+        }
+        if (response.status === 429) {
+          return send(429,{error:'Too many attempts. Wait a moment and try again.',code:'AUTH_RATE_LIMITED'});
+        }
+        const code = [400,401,403,409,422].includes(response.status) ? response.status : 503;
         return send(code,{error:'Request unsuccessful'});
       }
       if (logout || path === 'rpc/save_traveller') return send(204);
