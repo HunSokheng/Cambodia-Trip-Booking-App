@@ -115,7 +115,7 @@ select ok(
   'clients cannot directly execute the profile trigger function'
 );
 select lives_ok(
-  $
+  $profile_test$
     insert into auth.users (
       id, aud, role, email, encrypted_password, raw_user_meta_data
     ) values (
@@ -126,7 +126,7 @@ select lives_ok(
       '',
       '{"full_name":"Profile Trigger Test"}'::jsonb
     )
-  $,
+  $profile_test$,
   'creating an Auth user succeeds and fires the profile trigger'
 );
 select is(
