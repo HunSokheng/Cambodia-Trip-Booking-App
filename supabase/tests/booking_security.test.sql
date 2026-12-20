@@ -1,5 +1,5 @@
 begin;
-select plan(29);
+select plan(32);
 
 select ok(
   (select relrowsecurity from pg_class where oid = 'public.booking_requests'::regclass),
@@ -140,8 +140,8 @@ select is(
   'profile trigger copies the new user's email'
 );
 select ok(
-  (select prosecdef from pg_proc where oid = 'public.admin_list_customers()'::regprocedure),
-  'admin customer directory uses a server-privileged RPC'
+  not (select prosecdef from pg_proc where oid = 'public.admin_list_customers()'::regprocedure),
+  'admin customer directory runs with caller privileges and RLS'
 );
 select ok(
   not has_function_privilege('anon', 'public.admin_list_customers()', 'execute'),
@@ -154,6 +154,18 @@ select ok(
 select ok(
   position('private.is_admin' in pg_get_functiondef('public.admin_list_customers()'::regprocedure)) > 0,
   'admin customer directory checks the caller's server-side admin role'
+);
+select ok(
+  position('private.is_customer_profile' in pg_get_functiondef('public.admin_list_customers()'::regprocedure)) > 0,
+  'admin customer directory excludes elevated accounts'
+);
+select ok(
+  (select prosecdef from pg_proc where oid = 'private.is_customer_profile(uuid)'::regprocedure),
+  'private customer-profile filter uses a protected role-checking helper'
+);
+select ok(
+  not has_function_privilege('anon', 'private.is_customer_profile(uuid)', 'execute'),
+  'anonymous users cannot execute the private customer-profile helper'
 );
 
 select * from finish();
