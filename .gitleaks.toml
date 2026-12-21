@@ -1,0 +1,6 @@
+title = "Cambodia Trip Booking Gitleaks configuration"
+
+[[allowlists]]
+description = "Known non-secret local-preferences key used by FavoritesRepository"
+regexTarget = "Secret"
+regexes = ['''^favourites\.v1$''']
