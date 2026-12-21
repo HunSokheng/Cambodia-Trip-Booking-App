@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Exercise the current staging Worker deployment, including support/notification auth gates.
+
 BASE_URL="${STAGING_WORKER_URL:-https://cambodia-trip-booking-staging-api-edge.hunsokheng676.workers.dev}"
 WEB_ORIGIN="${STAGING_WEB_ORIGIN:-https://cambodia-trip-booking-staging-web.onrender.com}"
 tmp="$(mktemp -d)"
