@@ -2,8 +2,12 @@
 
 Run from the repository root with Node 22. The service has no third-party
 runtime packages. Use a local ignored .env.render containing SUPABASE_URL and
-SUPABASE_PUBLISHABLE_KEY. Set WEB_ORIGIN to the exact HTTPS Flutter web origin
-without a trailing slash to enable browser access. Native clients omit Origin.
+SUPABASE_PUBLISHABLE_KEY. Set WEB_ORIGIN to the canonical HTTPS web origin used for Supabase Auth
+redirects, without a trailing slash. For browser CORS, optionally set
+WEB_ORIGINS to a comma-separated list of exact HTTPS origins. The API keeps
+WEB_ORIGIN in the allowlist automatically. For the Angular frontends, include
+`https://cambodia-trip-booking.pages.dev` and
+`https://cambodia-trip-booking-staging-web.onrender.com` in WEB_ORIGINS. Native clients omit Origin.
 
 Never expose a database password or Supabase service-role key to a browser,
 mobile client, or public repository. The Admin customer invitation endpoint
