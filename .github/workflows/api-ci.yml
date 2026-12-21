@@ -38,3 +38,11 @@ jobs:
       - name: Run API tests
         working-directory: hosting
         run: node --test server.test.mjs
+      - name: Run Cloudflare Worker tests
+        working-directory: hosting
+        run: node --test worker.test.mjs
+      - name: Validate staging Worker routing and authorization
+        env:
+          STAGING_WORKER_URL: https://cambodia-trip-booking-staging-api-edge.hunsokheng676.workers.dev
+          STAGING_WEB_ORIGIN: https://cambodia-trip-booking-staging-web.onrender.com
+        run: bash hosting/staging-smoke.sh
