@@ -1,0 +1,6 @@
+-- Intentionally empty.
+-- The bundled assets/mock_data/*.json files are clearly marked as fictional
+-- prototype listings. Do not publish those sample trips, hosts, prices,
+-- schedules or ratings as real inventory.
+-- Add deterministic local-only fixtures here after the backend workflow
+-- and test accounts have been reviewed.
