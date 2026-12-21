@@ -379,7 +379,7 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
   const limiter = authSensitiveRoute ? env.AUTH_RATE_LIMITER : env.API_RATE_LIMITER;
   const clientIp = request.headers.get('cf-connecting-ip');
   if (!limiter || typeof limiter.limit !== 'function' || !clientIp) {
-    return response(503, {error: 'Service unavailable'}, originalMethod, requestId, normalizedPath, corsHeaders);
+    return response(503, {error: 'Service unavailable', ...(env.DEPLOYMENT_ENVIRONMENT === 'staging' ? {code: 'rate_limit_binding_missing'} : {})}, originalMethod, requestId, normalizedPath, corsHeaders);
   }
   try {
     const {success} = await limiter.limit({
@@ -389,12 +389,12 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
       return response(429, {error: 'Rate limit exceeded'}, originalMethod, requestId, normalizedPath, corsHeaders);
     }
   } catch {
-    return response(503, {error: 'Service unavailable'}, originalMethod, requestId, normalizedPath, corsHeaders);
+    return response(503, {error: 'Service unavailable', ...(env.DEPLOYMENT_ENVIRONMENT === 'staging' ? {code: 'rate_limit_binding_error'} : {})}, originalMethod, requestId, normalizedPath, corsHeaders);
   }
 
   const config = validSupabaseConfig(env);
   if (!config) {
-    return response(503, {error: 'Service unavailable'}, originalMethod, requestId, normalizedPath, corsHeaders);
+    return response(503, {error: 'Service unavailable', ...(env.DEPLOYMENT_ENVIRONMENT === 'staging' ? {code: 'supabase_config_invalid'} : {})}, originalMethod, requestId, normalizedPath, corsHeaders);
   }
   const {base, key} = config;
   const login = normalizedPath === '/v1/login';
@@ -553,7 +553,7 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
     });
     if (!result.ok) {
       const status = [400, 401, 403, 409, 422, 429].includes(result.status) ? result.status : 503;
-      return response(status, {error: 'Request unsuccessful'}, originalMethod, requestId, normalizedPath, corsHeaders);
+      return response(status, {error: 'Request unsuccessful', ...(env.DEPLOYMENT_ENVIRONMENT === 'staging' ? {code: 'supabase_upstream_error', upstreamStatus: result.status} : {})}, originalMethod, requestId, normalizedPath, corsHeaders);
     }
     if (logout || path === 'rpc/save_traveller') {
       return response(204, null, originalMethod, requestId, normalizedPath, corsHeaders);
@@ -586,7 +586,7 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
     return response(200, normalizedPath === '/health/ready' ? {status: 'ready'} : data,
       originalMethod, requestId, normalizedPath, corsHeaders);
   } catch {
-    return response(503, {error: 'Service unavailable'}, originalMethod, requestId, normalizedPath, corsHeaders);
+    return response(503, {error: 'Service unavailable', ...(env.DEPLOYMENT_ENVIRONMENT === 'staging' ? {code: 'worker_internal_error'} : {})}, originalMethod, requestId, normalizedPath, corsHeaders);
   }
 }
 
