@@ -294,7 +294,7 @@ export function api(upstream = fetch) {
     const recovery = normalizedPath === '/v1/password/recovery';
     const passwordUpdate = normalizedPath === '/v1/password/update';
     const headers = {apikey:key, 'Content-Type':'application/json'};
-    if (!login && !register && !refresh && !recovery && (['POST','PATCH','PUT','DELETE'].includes(method) || ['/v1/profile','/v1/bookings','/v1/favorites','/v1/me/role'].includes(normalizedPath) || normalizedPath.startsWith('/v1/admin/'))) {
+    if (!login && !register && !refresh && !recovery && (['POST','PATCH','PUT','DELETE'].includes(method) || ['/v1/profile','/v1/bookings','/v1/favorites','/v1/me/role','/v1/support/tickets','/v1/notifications'].includes(normalizedPath) || normalizedPath.startsWith('/v1/admin/'))) {
       const token = req.headers.authorization;
       const bearer = token?.startsWith('Bearer ') ? token.slice(7) : '';
       const parts = bearer.split('.');
@@ -490,33 +490,6 @@ export function api(upstream = fetch) {
   });
 }
 
-function matchSupportTicketRoute(method, pathname) {
-  if (pathname === '/v1/support/tickets' && method === 'GET') {
-    return {kind: 'list', path: routes.get('GET /v1/support/tickets')};
-  }
-  if (pathname === '/v1/support/tickets' && method === 'POST') {
-    return {kind: 'create', path: 'support_tickets'};
-  }
-  if (pathname === '/v1/admin/support/tickets' && method === 'GET') {
-    return {kind: 'admin_list', path: routes.get('GET /v1/admin/support/tickets')};
-  }
-  const match = /^\/v1\/admin\/support\/tickets\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(pathname);
-  if (match && method === 'PATCH') {
-    return {kind: 'update', path: 'support_tickets?id=eq.' + encodeURIComponent(match[1])};
-  }
-  return null;
-}
-
-function matchNotificationRoute(method, pathname) {
-  if (pathname === '/v1/notifications' && method === 'GET') {
-    return {kind: 'list', path: routes.get('GET /v1/notifications')};
-  }
-  const match = /^\/v1\/notifications\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(pathname);
-  if (match && method === 'PATCH') {
-    return {kind: 'mark_read', path: 'notifications?id=eq.' + encodeURIComponent(match[1])};
-  }
-  return null;
-}
 function getJwtSubject(authorization) {
   const token = authorization?.startsWith('Bearer ') ? authorization.slice(7) : '';
   const payload = token.split('.')[1];
