@@ -332,7 +332,7 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
     let supabaseProbeOk = false;
     if (config) {
       try {
-        const probe = await fetch(new URL('trips?select=id&limit=1', config.base), {
+        const probe = await fetch(new URL('/rest/v1/trips?select=id&limit=1', config.base), {
           headers: {apikey: config.key},
           signal: AbortSignal.timeout(5000),
         });
