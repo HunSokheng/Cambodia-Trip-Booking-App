@@ -1,7 +1,11 @@
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 
-const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY: key, SUPABASE_SERVICE_ROLE_KEY: serviceRoleKey, WEB_ORIGIN } = process.env;
+const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY: key, SUPABASE_SERVICE_ROLE_KEY: serviceRoleKey, WEB_ORIGIN, WEB_ORIGINS } = process.env;
+const allowedWebOrigins = new Set([
+  WEB_ORIGIN,
+  ...(WEB_ORIGINS ?? '').split(',').map(origin => origin.trim()),
+].filter(Boolean));
 if (!SUPABASE_URL) {
   throw new Error('Missing required environment variable: SUPABASE_URL');
 }
@@ -232,8 +236,9 @@ export function api(upstream = fetch) {
       res.end(method === 'HEAD' || code === 204 ? undefined : JSON.stringify(body));
     }
     if (req.headers.origin) {
-      if (!WEB_ORIGIN || WEB_ORIGIN !== req.headers.origin) return send(403,{error:'Origin denied'});
-      res.setHeader('Access-Control-Allow-Origin', WEB_ORIGIN);
+      const requestOrigin = req.headers.origin;
+      if (!allowedWebOrigins.has(requestOrigin)) return send(403,{error:'Origin denied'});
+      res.setHeader('Access-Control-Allow-Origin', requestOrigin);
       res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type');
       res.setHeader('Access-Control-Allow-Methods','GET, POST, PATCH, DELETE, HEAD, OPTIONS');
       if (method === 'OPTIONS') return send(204);
