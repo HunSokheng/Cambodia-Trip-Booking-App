@@ -84,3 +84,18 @@ Alembic migrations are incompatible with this database.
 See [the ABA KHQR workflow](../docs/aba-khqr-manual-payment.md) for role setup
 and operational steps. The first Owner must be assigned through the Supabase SQL
 Editor after the corresponding Auth account exists.
+
+
+### Support and notification API
+
+Customer endpoints:
+- `GET /v1/support/tickets`
+- `POST /v1/support/tickets`
+- `GET /v1/notifications`
+- `PATCH /v1/notifications/:id` with `{"read":true}`
+
+Staff endpoints:
+- `GET /v1/admin/support/tickets`
+- `PATCH /v1/admin/support/tickets/:id` with an allowlisted status and optional reply.
+
+RLS, not frontend guards, is the authorization boundary. The API derives ticket ownership from the verified bearer subject. Customer notification inserts are trigger-only. Cloudflare Worker rate-limit bindings are required; the Worker fails closed if the bindings or client IP are missing.

@@ -7,6 +7,10 @@ const routes = new Map([
   ['POST /v1/profile', 'rpc/save_traveller'],
   ['GET /v1/bookings', 'booking_requests?order=created_at.desc'],
   ['GET /v1/favorites', 'favorites?select=id,created_at,destination_id,trip_id,destinations(id,name,province,image_asset),trips(id,title,destination_id,image_asset)&order=created_at.desc'],
+  ['GET /v1/notifications', 'notifications?select=id,notification_type,title,message,read_at,created_at&order=created_at.desc'],
+  ['GET /v1/support/tickets', 'support_tickets?select=id,subject,message,status,admin_reply,created_at,updated_at&order=created_at.desc'],
+  ['POST /v1/support/tickets', 'support_tickets'],
+  ['GET /v1/admin/support/tickets', 'support_tickets?select=id,user_id,subject,message,status,admin_reply,created_at,updated_at,profiles(display_name,contact_email)&order=created_at.desc'],
   ['GET /v1/admin/bookings', 'booking_requests?order=created_at.desc'],
   ['POST /v1/bookings', 'rpc/request_trip'],
   ['POST /v1/bookings/payment', 'rpc/submit_aba_payment'],
@@ -147,9 +151,37 @@ function matchFavoriteRoute(method, pathname) {
   if (pathname === '/v1/favorites' && method === 'POST') {
     return {kind: 'create', path: 'favorites'};
   }
-  const match = /^\/v1\/favorites\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(pathname);
+  const match = new RegExp('^/v1/favorites/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$', 'i').exec(pathname);
   if (match && method === 'DELETE') {
     return {kind: 'delete', path: 'favorites?id=eq.' + encodeURIComponent(match[1])};
+  }
+  return null;
+}
+
+function matchSupportTicketRoute(method, pathname) {
+  if (pathname === '/v1/support/tickets' && method === 'GET') {
+    return {kind: 'list', path: routes.get('GET /v1/support/tickets')};
+  }
+  if (pathname === '/v1/support/tickets' && method === 'POST') {
+    return {kind: 'create', path: 'support_tickets'};
+  }
+  if (pathname === '/v1/admin/support/tickets' && method === 'GET') {
+    return {kind: 'admin_list', path: routes.get('GET /v1/admin/support/tickets')};
+  }
+  const match = new RegExp('^/v1/admin/support/tickets/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$', 'i').exec(pathname);
+  if (match && method === 'PATCH') {
+    return {kind: 'update', path: 'support_tickets?id=eq.' + encodeURIComponent(match[1])};
+  }
+  return null;
+}
+
+function matchNotificationRoute(method, pathname) {
+  if (pathname === '/v1/notifications' && method === 'GET') {
+    return {kind: 'list', path: routes.get('GET /v1/notifications')};
+  }
+  const match = new RegExp('^/v1/notifications/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$', 'i').exec(pathname);
+  if (match && method === 'PATCH') {
+    return {kind: 'mark_read', path: 'notifications?id=eq.' + encodeURIComponent(match[1])};
   }
   return null;
 }
@@ -255,8 +287,10 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
   const route = method + ' ' + normalizedPath;
   const catalog = matchCatalogRoute(method, normalizedPath);
   const favorite = matchFavoriteRoute(method, normalizedPath);
+  const supportTicket = matchSupportTicketRoute(method, normalizedPath);
+  const notification = matchNotificationRoute(method, normalizedPath);
   const adminCustomerProxy = normalizedPath === '/v1/admin/customers' && ['GET', 'POST'].includes(method);
-  const path = routes.get(route) ?? catalog?.path ?? favorite?.path ?? (adminCustomerProxy ? 'admin_customer_proxy' : undefined);
+  const path = routes.get(route) ?? catalog?.path ?? favorite?.path ?? supportTicket?.path ?? notification?.path ?? (adminCustomerProxy ? 'admin_customer_proxy' : undefined);
   const corsHeaders = {};
   const origin = request.headers.get('origin');
   if (origin) {
@@ -347,6 +381,28 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
         if (!subject) return response(401, {error: 'Sign in required'}, originalMethod, requestId, normalizedPath, corsHeaders);
         data.user_id = subject;
       }
+      if (supportTicket?.kind === 'create') {
+        if (Object.keys(data).some(key => !['subject', 'message'].includes(key)) ||
+            !validText(data.subject, 160, 5) || !validText(data.message, 5000, 10)) throw Error();
+        const subject = getJwtSubject(request.headers.get('authorization'));
+        if (!subject) return response(401, {error: 'Sign in required'}, originalMethod, requestId, normalizedPath, corsHeaders);
+        data.subject = data.subject.trim();
+        data.message = data.message.trim();
+        data.user_id = subject;
+      }
+      if (supportTicket?.kind === 'update') {
+        const keys = Object.keys(data);
+        if (!keys.length || keys.some(key => !['status', 'admin_reply'].includes(key)) ||
+            (Object.hasOwn(data, 'status') && !['open', 'in_progress', 'resolved'].includes(data.status)) ||
+            (Object.hasOwn(data, 'admin_reply') && !validText(data.admin_reply, 4000))) throw Error();
+        if (Object.hasOwn(data, 'admin_reply')) data.admin_reply = data.admin_reply.trim();
+        data.updated_at = new Date().toISOString();
+      }
+      if (notification?.kind === 'mark_read') {
+        if (Object.keys(data).length !== 1 || data.read !== true) throw Error();
+        data.read_at = new Date().toISOString();
+        delete data.read;
+      }
       if (catalog && method === 'PATCH') data.updated_at = new Date().toISOString();
       if ((login || register || recovery) &&
           (typeof data.email !== 'string' || data.email.trim().length < 3 || data.email.length > 254)) throw Error();
@@ -373,7 +429,8 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
   }
 
   if ((catalog && ['POST', 'PATCH', 'DELETE'].includes(method)) ||
-      (favorite && ['POST', 'DELETE'].includes(method))) {
+      (favorite && ['POST', 'DELETE'].includes(method)) ||
+      (supportTicket && ['POST', 'PATCH'].includes(method)) || notification?.kind === 'mark_read') {
     headers.Prefer = 'return=representation';
   }
 
@@ -454,7 +511,7 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
       return response(204, null, originalMethod, requestId, normalizedPath, corsHeaders);
     }
     const data = await result.json();
-    if (catalog || favorite) {
+    if (catalog || favorite || supportTicket || notification) {
       if (!Array.isArray(data)) throw Error();
       if (method !== 'GET' && data.length === 0) {
         return response(404, {error: 'Record not found'}, originalMethod, requestId, normalizedPath, corsHeaders);

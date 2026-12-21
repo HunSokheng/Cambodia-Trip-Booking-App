@@ -1,0 +1,2 @@
+# Verified false positive: static local-preference storage identifier, not an API credential.
+696db9f338bc408e01b55cdba007fe07163846e1:lib/features/favorites/data/favorites_repository.dart:generic-api-key:9

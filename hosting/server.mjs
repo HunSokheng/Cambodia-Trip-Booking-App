@@ -167,12 +167,46 @@ function matchCatalogRoute(method, pathname) {
 
 function matchFavoriteRoute(method, pathname) {
   if (pathname === '/v1/favorites' && method === 'GET') {
-    return { kind: 'list', path: routes.get('GET /v1/favorites') };
+    return {kind: 'list', path: routes.get('GET /v1/favorites')};
   }
   if (pathname === '/v1/favorites' && method === 'POST') {
-    return { kind: 'create', path: 'favorites' };
+    return {kind: 'create', path: 'favorites'};
   }
-  const match = new RegExp('^/v1/favorites/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})
+  const match = new RegExp('^/v1/favorites/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$', 'i').exec(pathname);
+  if (match && method === 'DELETE') {
+    return {kind: 'delete', path: 'favorites?id=eq.' + encodeURIComponent(match[1])};
+  }
+  return null;
+}
+
+function matchSupportTicketRoute(method, pathname) {
+  if (pathname === '/v1/support/tickets' && method === 'GET') {
+    return {kind: 'list', path: routes.get('GET /v1/support/tickets')};
+  }
+  if (pathname === '/v1/support/tickets' && method === 'POST') {
+    return {kind: 'create', path: 'support_tickets'};
+  }
+  if (pathname === '/v1/admin/support/tickets' && method === 'GET') {
+    return {kind: 'admin_list', path: routes.get('GET /v1/admin/support/tickets')};
+  }
+  const match = new RegExp('^/v1/admin/support/tickets/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$', 'i').exec(pathname);
+  if (match && method === 'PATCH') {
+    return {kind: 'update', path: 'support_tickets?id=eq.' + encodeURIComponent(match[1])};
+  }
+  return null;
+}
+
+function matchNotificationRoute(method, pathname) {
+  if (pathname === '/v1/notifications' && method === 'GET') {
+    return {kind: 'list', path: routes.get('GET /v1/notifications')};
+  }
+  const match = new RegExp('^/v1/notifications/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$', 'i').exec(pathname);
+  if (match && method === 'PATCH') {
+    return {kind: 'mark_read', path: 'notifications?id=eq.' + encodeURIComponent(match[1])};
+  }
+  return null;
+}
+
 function getJwtSubject(authorization) {
   const token = authorization?.startsWith('Bearer ') ? authorization.slice(7) : '';
   const payload = token.split('.')[1];
