@@ -489,12 +489,6 @@ export function api(upstream = fetch) {
     } catch { send(503,{error:'Service unavailable'}); }
   });
 }
-, 'i').exec(pathname);
-  if (match && method === 'DELETE') {
-    return { kind: 'delete', path: 'favorites?id=eq.' + encodeURIComponent(match[1]) };
-  }
-  return null;
-}
 
 function matchSupportTicketRoute(method, pathname) {
   if (pathname === '/v1/support/tickets' && method === 'GET') {
