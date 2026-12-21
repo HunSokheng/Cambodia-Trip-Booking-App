@@ -588,8 +588,9 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
     if (method === 'GET' && !Array.isArray(data) && normalizedPath !== '/v1/me/role') throw Error();
     return response(200, normalizedPath === '/health/ready' ? {status: 'ready'} : data,
       originalMethod, requestId, normalizedPath, corsHeaders);
-  } catch {
-    return response(503, {error: 'Service unavailable', ...(env.DEPLOYMENT_ENVIRONMENT === 'staging' ? {code: 'worker_internal_error'} : {})}, originalMethod, requestId, normalizedPath, corsHeaders);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message.slice(0, 160) : 'unknown';
+    return response(503, {error: 'Service unavailable', ...(env.DEPLOYMENT_ENVIRONMENT === 'staging' ? {code: 'worker_internal_error', detail} : {})}, originalMethod, requestId, normalizedPath, corsHeaders);
   }
 }
 
