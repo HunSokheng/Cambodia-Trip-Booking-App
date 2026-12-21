@@ -25,6 +25,7 @@ The connected staging database reports these ten applied migration versions. The
 | `20261220142143` | `20261220142143_add_missing_fk_indexes_user_roles_and_booking_verifier.sql` |
 | `20261221170921` | `20261221170921_restrict_payment_review_columns.sql` |
 | `20261221171019` | `20261221171019_isolate_admin_payment_review_privilege.sql` |
+| `20261221175850` | `20261221175850_customer_support_notifications.sql` |
 
 The older local file `20261220000100_restrict_payment_review_columns.sql` was excluded because its content is byte-identical to the applied `20261221170921` migration and that older version is not in the remote migration list. This avoids running the same DDL twice on a fresh local database.
 
@@ -48,3 +49,37 @@ The repository seed remains intentionally empty. Fictional prototype listings mu
 The branch CI is configured to run Node API/Worker tests, Gitleaks/Semgrep security scans, local Supabase migrations and pgTAP assertions on pull requests targeting `main`. These workflows must pass on this branch before a backend PR is considered ready.
 
 The branch is prepared for review only. It has not been merged, deployed, or applied to a hosted database.
+
+
+## Customer support and notifications
+
+Added and applied staging migration `20261221175850_customer_support_notifications`:
+
+- `support_tickets`: customers can create and read only their own tickets; owner/admin/operator/super-admin staff can read the queue and update status/reply. Customer identity is derived from the verified bearer subject, never accepted from the request body.
+- `notifications`: customers can read and mark their own notifications; direct client inserts are denied.
+- Booking creation/cancellation and payment status changes create customer notifications. A support staff reply creates a customer notification.
+- The Node API and Worker expose customer support/notification routes and an admin support queue. Worker routing is still guarded by Supabase RLS.
+
+A rollback-only transaction on staging passed these assertions: booking request created through `request_trip`; future booking cancelled through `cancel_trip_request`; customer could not update their ticket status; staff could update and reply; booking/cancellation/support-reply notifications were created; owner could mark their notifications read; a second customer could not read the first customer's ticket or notifications. The transaction was rolled back.
+
+After rollback, persistent staging counts are: one QA destination, one QA trip, zero bookings, zero support tickets and zero notifications.
+
+## Staging Worker deployment
+
+The staging Worker is deployed at:
+
+`https://cambodia-trip-booking-staging-api-edge.hunsokheng676.workers.dev`
+
+Latest deployment id: `836a35e7-12ee-4e2e-82af-eef14e58166a`  
+Latest version id: `dc667cbf-f114-4966-8bd3-6c98ff8975f6` (100% on workers.dev).
+
+It uses the staging Supabase project and staging Render API origin only. Cloudflare reports observability enabled and the two rate-limit bindings configured. The Worker enforces 10 auth-sensitive requests/minute and 120 general API requests/minute per Cloudflare location. These bindings are deployed on staging only; production Worker configuration has not been changed.
+
+The live HTTP smoke script is committed at `hosting/staging-smoke.sh` and is part of the draft PR's API CI. The external Worker URL could not be reached by the available web/container test clients in this session, and the new branch has not produced a CI run yet. Therefore HTTP routing is deployed/configured but not yet reported as smoke-tested.
+
+## Current review state
+
+- Focused backend draft PR: https://github.com/HunSokheng/Cambodia-Trip-Booking-App/pull/21
+- Branch: `integration/backend-api-worker-security`
+- No unrelated Flutter changes are included.
+- No Render service deployment, production Worker deployment, or production database change occurred.
