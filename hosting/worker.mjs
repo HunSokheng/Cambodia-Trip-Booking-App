@@ -330,11 +330,12 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
     const config = validSupabaseConfig(env);
     let routeProbeStatus = 0;
     let routeProbeJson = false;
+    let routeProbeIsArray = false;
     let routeProbeContentType = '';
     const routePath = routes.get('GET /v1/trips');
     if (config && routePath) {
       try {
-        const probe = await fetch(new URL('/rest/v1/' + routePath, config.base), {
+        const probe = await upstream(new URL('/rest/v1/' + routePath, config.base), {
           headers: {apikey: config.key, 'Content-Type': 'application/json'},
           signal: AbortSignal.timeout(5000),
         });
@@ -342,8 +343,9 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
         routeProbeContentType = probe.headers.get('content-type') || '';
         const probeText = await probe.text();
         try {
-          JSON.parse(probeText);
+          const parsed = JSON.parse(probeText);
           routeProbeJson = true;
+          routeProbeIsArray = Array.isArray(parsed);
         } catch {
           routeProbeJson = false;
         }
@@ -360,6 +362,7 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
       routePathPresent: Boolean(routePath),
       routeProbeStatus,
       routeProbeJson,
+      routeProbeIsArray,
       routeProbeContentType,
     }, originalMethod, requestId, normalizedPath, corsHeaders);
   }
