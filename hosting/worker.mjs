@@ -147,7 +147,7 @@ function matchFavoriteRoute(method, pathname) {
   if (pathname === '/v1/favorites' && method === 'POST') {
     return {kind: 'create', path: 'favorites'};
   }
-  const match = /^\\/v1\\/favorites\\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(pathname);
+  const match = /^\/v1\/favorites\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(pathname);
   if (match && method === 'DELETE') {
     return {kind: 'delete', path: 'favorites?id=eq.' + encodeURIComponent(match[1])};
   }
