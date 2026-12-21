@@ -330,14 +330,16 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
     const config = validSupabaseConfig(env);
     let supabaseProbeStatus = 0;
     let supabaseProbeOk = false;
+    let supabaseProbeError = '';
     if (config) {
       try {
-        const probe = await fetch(new URL('/rest/v1/trips?select=id&limit=1', config.base), {
+        const probe = await fetch(new URL('/rest/v1/trips?select=*,destinations!inner(id)&status=eq.published&destinations.is_published=eq.true&order=id.asc', config.base), {
           headers: {apikey: config.key},
           signal: AbortSignal.timeout(5000),
         });
         supabaseProbeStatus = probe.status;
         supabaseProbeOk = probe.ok;
+        if (!probe.ok) supabaseProbeError = (await probe.text()).slice(0, 240);
       } catch {
         supabaseProbeStatus = 0;
       }
@@ -350,6 +352,7 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
       supabaseConfigValid: Boolean(config),
       supabaseProbeStatus,
       supabaseProbeOk,
+      supabaseProbeError,
     }, originalMethod, requestId, normalizedPath, corsHeaders);
   }
   if (!path) {
