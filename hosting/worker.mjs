@@ -363,7 +363,7 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
         headers: proxyHeaders,
         body: method === 'POST' ? body : undefined,
         redirect: 'error',
-        signal: AbortSignal.timeout(7000),
+        signal: AbortSignal.timeout(12000),
       });
       if (result.status === 204) {
         return response(204, null, originalMethod, requestId, normalizedPath, corsHeaders);
