@@ -325,7 +325,7 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
 
   if (!login && !register && !refresh && !recovery &&
       (['POST', 'PATCH', 'PUT', 'DELETE'].includes(method) ||
-       ['/v1/profile', '/v1/bookings', '/v1/favorites', '/v1/me/role'].includes(normalizedPath) ||
+       ['/v1/profile', '/v1/bookings', '/v1/favorites', '/v1/me/role', '/v1/support/tickets', '/v1/notifications'].includes(normalizedPath) ||
        normalizedPath.startsWith('/v1/admin/'))) {
     const token = request.headers.get('authorization');
     const bearer = token?.startsWith('Bearer ') ? token.slice(7) : '';

@@ -21,6 +21,12 @@ test "$status" = "401"
 status="$(curl --silent --show-error --output "$tmp/admin-unauthorized.json" --write-out '%{http_code}' "$BASE_URL/v1/admin/customers")"
 test "$status" = "401"
 
+status="$(curl --silent --show-error --output "$tmp/support-unauthorized.json" --write-out '%{http_code}' "$BASE_URL/v1/support/tickets")"
+test "$status" = "401"
+
+status="$(curl --silent --show-error --output "$tmp/notifications-unauthorized.json" --write-out '%{http_code}' "$BASE_URL/v1/notifications")"
+test "$status" = "401"
+
 status="$(curl --silent --show-error --output "$tmp/cors-denied.json" --write-out '%{http_code}' -H 'Origin: https://attacker.invalid' "$BASE_URL/v1/trips")"
 test "$status" = "403"
 

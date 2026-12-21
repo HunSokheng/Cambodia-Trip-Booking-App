@@ -286,6 +286,85 @@ test('customer favorites reject invalid payloads and malformed favorite IDs befo
   assert.equal(calls, 0);
 });
 
+test('customer support tickets and notifications use authenticated owner-scoped routes', async () => {
+  const calls = [];
+  const created = await handleRequest(request('/v1/support/tickets', {
+    method: 'POST',
+    headers: {authorization: 'Bearer ' + userToken(), 'content-type': 'application/json'},
+    body: JSON.stringify({subject: 'Booking question', message: 'Please help with my booking.'}),
+  }), env, async (url, options) => {
+    calls.push({url, options});
+    return Response.json([{id: 'ticket-1', user_id: userId}], {status: 201});
+  });
+  assert.equal(created.status, 201);
+  assert.equal(calls[0].url.pathname, '/rest/v1/support_tickets');
+  assert.deepEqual(JSON.parse(calls[0].options.body), {
+    subject: 'Booking question',
+    message: 'Please help with my booking.',
+    user_id: userId,
+  });
+
+  const notifications = await handleRequest(request('/v1/notifications', {
+    headers: {authorization: 'Bearer ' + userToken()},
+  }), env, async (url) => {
+    calls.push({url});
+    return Response.json([{id: 'notification-1', notification_type: 'booking'}]);
+  });
+  assert.equal(notifications.status, 200);
+  assert.equal(calls[1].url.pathname, '/rest/v1/notifications');
+
+  const mark = await handleRequest(request('/v1/notifications/22222222-2222-4222-8222-222222222222', {
+    method: 'PATCH',
+    headers: {authorization: 'Bearer ' + userToken(), 'content-type': 'application/json'},
+    body: JSON.stringify({read: true}),
+  }), env, async (url, options) => {
+    calls.push({url, options});
+    return Response.json([{id: 'notification-1'}]);
+  });
+  assert.equal(mark.status, 200);
+  assert.equal(calls[2].url.pathname, '/rest/v1/notifications');
+  assert.match(JSON.parse(calls[2].options.body).read_at, /^\d{4}-\d\d-/);
+});
+
+test('support staff ticket updates are validated and admin reads require authentication', async () => {
+  const anonymousTicketList = await handleRequest(request('/v1/support/tickets'), env);
+  assert.equal(anonymousTicketList.status, 401);
+  const anonymousNotifications = await handleRequest(request('/v1/notifications'), env);
+  assert.equal(anonymousNotifications.status, 401);
+  const anonymousAdminList = await handleRequest(request('/v1/admin/support/tickets'), env);
+  assert.equal(anonymousAdminList.status, 401);
+
+  let calls = 0;
+  const invalidCreate = await handleRequest(request('/v1/support/tickets', {
+    method: 'POST',
+    headers: {authorization: 'Bearer ' + userToken(), 'content-type': 'application/json'},
+    body: JSON.stringify({subject: 'Short', message: 'Too short', user_id: 'attacker'}),
+  }), env, async () => { calls++; return Response.json([]); });
+  assert.equal(invalidCreate.status, 400);
+
+  const updated = await handleRequest(request('/v1/admin/support/tickets/22222222-2222-4222-8222-222222222222', {
+    method: 'PATCH',
+    headers: {authorization: 'Bearer ' + userToken(), 'content-type': 'application/json'},
+    body: JSON.stringify({status: 'resolved', admin_reply: 'Resolved after review.'}),
+  }), env, async (url, options) => {
+    calls++;
+    assert.equal(url.pathname, '/rest/v1/support_tickets');
+    assert.equal(url.searchParams.get('id'), 'eq.22222222-2222-4222-8222-222222222222');
+    assert.deepEqual(JSON.parse(options.body).status, 'resolved');
+    return Response.json([{status: 'resolved'}]);
+  });
+  assert.equal(updated.status, 200);
+  assert.equal(calls, 1);
+
+  const invalidStatus = await handleRequest(request('/v1/admin/support/tickets/22222222-2222-4222-8222-222222222222', {
+    method: 'PATCH',
+    headers: {authorization: 'Bearer ' + userToken(), 'content-type': 'application/json'},
+    body: JSON.stringify({status: 'admin'}),
+  }), env, async () => { calls++; return Response.json([]); });
+  assert.equal(invalidStatus.status, 400);
+  assert.equal(calls, 1);
+});
+
 test('admin customer directory and invitations proxy only to the fixed Render API origin', async () => {
   const proxyEnv = {
     ...env,

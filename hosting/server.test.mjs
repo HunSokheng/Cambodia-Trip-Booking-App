@@ -542,6 +542,75 @@ test('admin customer creation rolls back the invited Auth user if profile comple
 });
 
 
+test('customer support tickets and notifications use authenticated owner-scoped routes', async t => {
+  const calls = [];
+  const server = api(async (url, options) => {
+    calls.push({url, options});
+    if (url.pathname.endsWith('/support_tickets')) return Response.json([{id:'ticket-1'}], {status:options.method === 'POST' ? 201 : 200});
+    if (url.pathname.endsWith('/notifications')) return Response.json([{id:'notification-1'}]);
+    return Response.json([]);
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const userId = '11111111-1111-4111-8111-111111111111';
+  const token = 'Bearer header.' + Buffer.from(JSON.stringify({sub:userId})).toString('base64url') + '.signature';
+
+  assert.equal((await fetch(base + '/v1/support/tickets')).status, 401);
+  assert.equal((await fetch(base + '/v1/notifications')).status, 401);
+
+  const created = await fetch(base + '/v1/support/tickets', {
+    method:'POST',
+    headers:{authorization:token,'content-type':'application/json'},
+    body:JSON.stringify({subject:'Booking question',message:'Please help with my booking.'}),
+  });
+  assert.equal(created.status, 201);
+  assert.equal(calls[0].url.pathname, '/rest/v1/support_tickets');
+  assert.deepEqual(JSON.parse(calls[0].options.body), {
+    subject:'Booking question',message:'Please help with my booking.',user_id:userId,
+  });
+  assert.equal(calls[0].options.headers.Prefer, 'return=representation');
+
+  const notifications = await fetch(base + '/v1/notifications', {headers:{authorization:token}});
+  assert.equal(notifications.status, 200);
+  assert.equal(calls[1].url.pathname, '/rest/v1/notifications');
+
+  const marked = await fetch(base + '/v1/notifications/22222222-2222-4222-8222-222222222222', {
+    method:'PATCH',
+    headers:{authorization:token,'content-type':'application/json'},
+    body:JSON.stringify({read:true}),
+  });
+  assert.equal(marked.status, 200);
+  assert.match(JSON.parse(calls[2].options.body).read_at, /^\d{4}-\d\d-/);
+});
+
+test('support ticket admin updates reject invalid payloads and require authentication', async t => {
+  let calls = 0;
+  const server = api(async (url, options) => {
+    calls++;
+    assert.equal(url.pathname, '/rest/v1/support_tickets');
+    assert.equal(url.searchParams.get('id'), 'eq.22222222-2222-4222-8222-222222222222');
+    assert.equal(JSON.parse(options.body).status, 'resolved');
+    return Response.json([{status:'resolved'}]);
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const base = 'http://127.0.0.1:' + server.address().port;
+  assert.equal((await fetch(base + '/v1/admin/support/tickets')).status, 401);
+  const token = 'Bearer header.' + Buffer.from(JSON.stringify({sub:'11111111-1111-4111-8111-111111111111'})).toString('base64url') + '.signature';
+  const invalid = await fetch(base + '/v1/admin/support/tickets/22222222-2222-4222-8222-222222222222', {
+    method:'PATCH',headers:{authorization:token,'content-type':'application/json'},body:JSON.stringify({status:'admin'}),
+  });
+  assert.equal(invalid.status, 400);
+  assert.equal(calls, 0);
+  const updated = await fetch(base + '/v1/admin/support/tickets/22222222-2222-4222-8222-222222222222', {
+    method:'PATCH',headers:{authorization:token,'content-type':'application/json'},
+    body:JSON.stringify({status:'resolved',admin_reply:'Resolved after review.'}),
+  });
+  assert.equal(updated.status, 200);
+  assert.equal(calls, 1);
+});
+
 test('registration returns 202 when Supabase requires email confirmation', async (t) => {
   const calls = [];
   const server = api(async (url, options) => {
