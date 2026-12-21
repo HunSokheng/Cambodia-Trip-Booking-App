@@ -4,7 +4,13 @@ Run from the repository root with Node 22. The service has no third-party
 runtime packages. Use a local ignored .env.render containing SUPABASE_URL and
 SUPABASE_PUBLISHABLE_KEY. Set WEB_ORIGIN to the exact HTTPS Flutter web origin
 without a trailing slash to enable browser access. Native clients omit Origin.
-Never supply a database password or service-role key to this service.
+
+Never expose a database password or Supabase service-role key to a browser,
+mobile client, or public repository. The Admin customer invitation endpoint
+uses SUPABASE_SERVICE_ROLE_KEY only inside this trusted server process, after
+the caller's bearer token has been validated against the live administrator
+role. Configure it as a protected Render environment secret; never put it in
+the frontend environment, source code, or a committed .env file.
 
 ```sh
 node --test hosting/server.test.mjs
@@ -25,8 +31,7 @@ Use the deployment gates in [the audit](../docs/deployment-audit.md).
 The Blueprint targets the Supabase branch. The separate Python backend's
 Alembic migrations are incompatible with this database.
 
-
-## Booking and payment endpoints
+## Booking, payment, and customer administration
 
 - `POST /v1/bookings`: creates a booking request. The database calculates the
   authoritative price and total; a request is not yet a confirmed operator
@@ -36,6 +41,13 @@ Alembic migrations are incompatible with this database.
 - `GET /v1/admin/bookings`: Owner/Admin-only booking list, enforced by database RLS.
 - `POST /v1/admin/bookings/payment`: Owner/Admin-only payment review. The admin
   must first verify the transaction in ABA Merchant App.
+- `GET /v1/admin/customers`: retrieves the customer list through the
+  administrator-only database RPC.
+- `POST /v1/admin/customers`: invites a customer through Supabase Auth and
+  completes the matching profile. The API resolves the caller's role using the
+  caller's bearer token before it uses the server-only service-role key. If
+  profile completion fails, it attempts to delete the newly invited Auth user
+  so an incomplete account is not left behind.
 
 See [the ABA KHQR workflow](../docs/aba-khqr-manual-payment.md) for role setup
 and operational steps. The first Owner must be assigned through the Supabase SQL
