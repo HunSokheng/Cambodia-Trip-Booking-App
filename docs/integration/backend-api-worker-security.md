@@ -95,3 +95,6 @@ The first local Supabase CI run exposed inherited table-level grants on the new 
 ## Grant correction — 2026-12-21
 
 The first local Supabase CI run exposed inherited table-level grants on the new support/notification tables. A corrective migration `20261221180726_restrict_support_notification_grants` was applied to staging and committed to this branch. It revokes inherited table grants, then grants only the required support-ticket SELECT/INSERT and staff-update columns, plus notification SELECT and read_at update. Staging catalog checks now confirm no authenticated DELETE on tickets, no authenticated INSERT on notifications, and no customer update privileges on ticket owner/message fields. The next CI run must confirm all 14 pgTAP assertions pass on a clean local database.
+
+
+The staging Worker was redeployed after the support/notification routes were added. Cloudflare confirms the new version is active at 100% on workers.dev with observability and both rate-limit bindings. The next API CI run will execute the staging HTTP smoke against this version.
