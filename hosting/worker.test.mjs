@@ -178,3 +178,137 @@ test('invalid Supabase configuration fails closed and upstream errors are saniti
   assert.equal(upstreamFailure.status, 503);
   assert.deepEqual(await upstreamFailure.json(), {error: 'Request unsuccessful'});
 });
+
+test('customer favorites list, create, and delete use authenticated RLS-scoped requests', async () => {
+  const favoriteId = '22222222-2222-4222-8222-222222222222';
+  const calls = [];
+  const get = await handleRequest(request('/v1/favorites', {
+    headers: {origin: env.WEB_ORIGIN, authorization: 'Bearer ' + userToken()},
+  }), env, async (url, options) => {
+    calls.push({url, options});
+    return Response.json([{id: favoriteId, trip_id: 'angkor'}]);
+  });
+  assert.equal(get.status, 200);
+  assert.equal(calls[0].url.pathname, '/rest/v1/favorites');
+  assert.equal(calls[0].options.headers.Authorization, 'Bearer ' + userToken());
+  assert.equal(calls[0].url.searchParams.get('order'), 'created_at.desc');
+
+  const create = await handleRequest(request('/v1/favorites', {
+    method: 'POST',
+    headers: {
+      origin: env.WEB_ORIGIN,
+      authorization: 'Bearer ' + userToken(),
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({trip_id: 'angkor'}),
+  }), env, async (url, options) => {
+    calls.push({url, options});
+    return Response.json([{id: favoriteId, trip_id: 'angkor'}]);
+  });
+  assert.equal(create.status, 201);
+  assert.deepEqual(JSON.parse(calls[1].options.body), {
+    trip_id: 'angkor',
+    user_id: userId,
+  });
+  assert.equal(calls[1].options.headers.Prefer, 'return=representation');
+
+  const remove = await handleRequest(request('/v1/favorites/' + favoriteId, {
+    method: 'DELETE',
+    headers: {origin: env.WEB_ORIGIN, authorization: 'Bearer ' + userToken()},
+  }), env, async (url, options) => {
+    calls.push({url, options});
+    return Response.json([{id: favoriteId}]);
+  });
+  assert.equal(remove.status, 200);
+  assert.equal(calls[2].url.pathname, '/rest/v1/favorites');
+  assert.equal(calls[2].url.searchParams.get('id'), 'eq.' + favoriteId);
+  assert.equal(calls[2].options.headers.Prefer, 'return=representation');
+});
+
+test('customer favorites reject invalid payloads and malformed favorite IDs before upstream access', async () => {
+  let calls = 0;
+  const invalid = await handleRequest(request('/v1/favorites', {
+    method: 'POST',
+    headers: {
+      origin: env.WEB_ORIGIN,
+      authorization: 'Bearer ' + userToken(),
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({trip_id: 'angkor', destination_id: 'koh-rong'}),
+  }), env, async () => {
+    calls++;
+    return Response.json([]);
+  });
+  assert.equal(invalid.status, 400);
+  const malformed = await handleRequest(request('/v1/favorites/not-a-uuid', {
+    method: 'DELETE',
+    headers: {origin: env.WEB_ORIGIN, authorization: 'Bearer ' + userToken()},
+  }), env, async () => {
+    calls++;
+    return Response.json([]);
+  });
+  assert.equal(malformed.status, 404);
+  assert.equal(calls, 0);
+});
+
+test('admin customer directory and invitations proxy only to the fixed Render API origin', async () => {
+  const proxyEnv = {
+    ...env,
+    ADMIN_API_ORIGIN: 'https://cambodia-trip-booking-production-api.onrender.com',
+  };
+  const calls = [];
+  const list = await handleRequest(request('/v1/admin/customers', {
+    headers: {origin: env.WEB_ORIGIN, authorization: 'Bearer ' + userToken()},
+  }), proxyEnv, async () => {
+    throw new Error('Admin customer requests must not go directly to Supabase');
+  }, async (url, options) => {
+    calls.push({url, options});
+    return Response.json([{id: userId, display_name: 'Customer'}]);
+  });
+  assert.equal(list.status, 200);
+  assert.equal(calls[0].url.origin, proxyEnv.ADMIN_API_ORIGIN);
+  assert.equal(calls[0].url.pathname, '/v1/admin/customers');
+  assert.equal(calls[0].options.headers.get('authorization'), 'Bearer ' + userToken());
+  assert.equal(calls[0].options.headers.get('origin'), env.WEB_ORIGIN);
+
+  const create = await handleRequest(request('/v1/admin/customers', {
+    method: 'POST',
+    headers: {
+      origin: env.WEB_ORIGIN,
+      authorization: 'Bearer ' + userToken(),
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({
+      email: 'new@example.org',
+      fullName: 'New Customer',
+      phone: '',
+      homeCountry: 'Cambodia',
+    }),
+  }), proxyEnv, async () => {
+    throw new Error('Admin customer requests must not go directly to Supabase');
+  }, async (url, options) => {
+    calls.push({url, options});
+    return Response.json({id: userId, contact_email: 'new@example.org'}, {status: 201});
+  });
+  assert.equal(create.status, 201);
+  assert.equal(calls[1].options.method, 'POST');
+  assert.equal(JSON.parse(calls[1].options.body).email, 'new@example.org');
+});
+
+test('admin customer proxy fails closed without its configured origin and rejects alternate hosts', async () => {
+  let calls = 0;
+  const headers = {origin: env.WEB_ORIGIN, authorization: 'Bearer ' + userToken()};
+  const missing = await handleRequest(request('/v1/admin/customers', {headers}), env,
+    async () => { calls++; return Response.json([]); },
+    async () => { calls++; return Response.json([]); });
+  assert.equal(missing.status, 503);
+
+  const alternate = await handleRequest(request('/v1/admin/customers', {headers}), {
+    ...env,
+    ADMIN_API_ORIGIN: 'https://attacker.example',
+  }, async () => { calls++; return Response.json([]); },
+  async () => { calls++; return Response.json([]); });
+  assert.equal(alternate.status, 503);
+  assert.equal(calls, 0);
+});
+
