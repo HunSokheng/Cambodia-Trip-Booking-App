@@ -23,7 +23,7 @@ grep -q '"status":"alive"' "$tmp/live.json"
 status="$(curl --silent --show-error --max-time 20 --output "$tmp/diagnostics.json" --write-out '%{http_code}' "$BASE_URL/health/diagnostics")"
 test "$status" = "200"
 cat "$tmp/diagnostics.json"
-node -e 'const x=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8")); if(!x.hasApiRateLimiter||!x.hasLimitFunction||!x.hasClientIp||!x.rateLimitOk||!x.supabaseConfigValid||!x.supabaseProbeOk) process.exit(1)' "$tmp/diagnostics.json"
+node -e 'const x=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8")); if(!x.hasApiRateLimiter||!x.hasLimitFunction||!x.hasClientIp||!x.rateLimitOk||!x.supabaseConfigValid||!x.routePathPresent||x.routeProbeStatus!==200||!x.routeProbeJson) process.exit(1)' "$tmp/diagnostics.json"
 
 status="$(curl --silent --show-error --output "$tmp/trips.json" --dump-header "$tmp/trips.headers" --write-out '%{http_code}' -H "Origin: $WEB_ORIGIN" "$BASE_URL/v1/trips")"
 test "$status" = "200"
