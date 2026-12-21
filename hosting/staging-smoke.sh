@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+set -x
 
 # Exercise the current staging Worker deployment, including support/notification auth gates.
 
@@ -8,7 +9,14 @@ WEB_ORIGIN="${STAGING_WEB_ORIGIN:-https://cambodia-trip-booking-staging-web.onre
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-status="$(curl --silent --show-error --output "$tmp/live.json" --write-out '%{http_code}' "$BASE_URL/health/live")"
+set +e
+status="$(curl --silent --show-error --max-time 20 --output "$tmp/live.json" --write-out '%{http_code}' "$BASE_URL/health/live")"
+curl_rc=$?
+set -e
+printf 'Worker liveness: curl_rc=%s status=%s body=' "$curl_rc" "$status"
+cat "$tmp/live.json" 2>/dev/null || true
+printf '\\n'
+test "$curl_rc" = "0"
 test "$status" = "200"
 grep -q '"status":"alive"' "$tmp/live.json"
 
