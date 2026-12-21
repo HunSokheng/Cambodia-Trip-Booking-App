@@ -26,6 +26,9 @@ cat "$tmp/diagnostics.json"
 node -e 'const x=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8")); if(!x.hasApiRateLimiter||!x.hasLimitFunction||!x.hasClientIp||!x.rateLimitOk||!x.supabaseConfigValid||!x.routePathPresent||x.routeProbeStatus!==200||!x.routeProbeJson) process.exit(1)' "$tmp/diagnostics.json"
 
 status="$(curl --silent --show-error --output "$tmp/trips.json" --dump-header "$tmp/trips.headers" --write-out '%{http_code}' -H "Origin: $WEB_ORIGIN" "$BASE_URL/v1/trips")"
+printf 'Trips response: status=%s body=' "$status"
+cat "$tmp/trips.json"
+printf '\\n'
 test "$status" = "200"
 grep -qiF "access-control-allow-origin: $WEB_ORIGIN" "$tmp/trips.headers"
 node -e 'const fs=require("node:fs"); if(!Array.isArray(JSON.parse(fs.readFileSync(process.argv[1],"utf8")))) process.exit(1)' "$tmp/trips.json"
