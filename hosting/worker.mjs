@@ -516,6 +516,10 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
       if (method !== 'GET' && data.length === 0) {
         return response(404, {error: 'Record not found'}, originalMethod, requestId, normalizedPath, corsHeaders);
       }
+      if (supportTicket?.kind === 'create') {
+        if (data.length !== 1) throw Error();
+        return response(201, data[0], originalMethod, requestId, normalizedPath, corsHeaders);
+      }
       return response(method === 'POST' ? 201 : 200, data, originalMethod, requestId, normalizedPath, corsHeaders);
     }
     if (login || register || refresh) {

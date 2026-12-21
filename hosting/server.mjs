@@ -477,6 +477,11 @@ export function api(upstream = fetch) {
         if (method !== 'GET' && data.length === 0) return send(404,{error:'Record not found'});
         return send(method === 'POST' ? 201 : 200, data);
       }
+      if (supportTicket?.kind === 'create') {
+        if (!Array.isArray(data) || data.length !== 1) throw Error();
+        return send(201, data[0]);
+      }
+      if ((supportTicket?.kind === 'update' || notification?.kind === 'mark_read') && !Array.isArray(data)) throw Error();
       if (login || register || refresh) {
         if (!data.access_token) {
           if (register) return send(202,{requires_email_confirmation:true});
