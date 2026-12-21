@@ -500,7 +500,7 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
         method,
         headers: proxyHeaders,
         body: method === 'POST' ? body : undefined,
-        redirect: 'error',
+        redirect: 'manual',
         signal: AbortSignal.timeout(12000),
       });
       if (result.status === 204) {
@@ -551,7 +551,7 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
       method: upstreamMethod,
       headers,
       body,
-      redirect: 'error',
+      redirect: 'manual',
       signal: AbortSignal.timeout(7000),
     });
     if (!result.ok) {

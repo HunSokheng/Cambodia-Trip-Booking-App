@@ -97,7 +97,7 @@ test('public catalogue reads use fixed upstream filters and the publishable key'
   assert.equal(call.url.searchParams.get('status'), 'eq.published');
   assert.equal(call.url.searchParams.has('lang'), false);
   assert.equal(call.options.headers.apikey, env.SUPABASE_PUBLISHABLE_KEY);
-  assert.equal(call.options.redirect, 'error');
+  assert.equal(call.options.redirect, 'manual');
 });
 
 test('booking and account endpoints reject missing bearer tokens', async () => {
