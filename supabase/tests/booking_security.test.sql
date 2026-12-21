@@ -1,5 +1,5 @@
 begin;
-select plan(32);
+select plan(33);
 
 select ok(
   (select relrowsecurity from pg_class where oid = 'public.booking_requests'::regclass),
@@ -90,9 +90,20 @@ select ok(
   'customers cannot write administrator payment review notes'
 );
 select ok(
+  not (select prosecdef from pg_proc where oid =
+    'public.admin_review_payment(uuid,boolean,text)'::regprocedure)
+    and position('private.admin_review_payment_core' in
+      pg_get_functiondef('public.admin_review_payment(uuid,boolean,text)'::regprocedure)) > 0,
+  'public admin payment review RPC is SECURITY INVOKER and delegates to the private helper'
+);
+select ok(
   (select prosecdef from pg_proc where oid =
-    'public.admin_review_payment(uuid,boolean,text)'::regprocedure),
-  'administrator payment review uses a server-privileged function'
+    'private.admin_review_payment_core(uuid,boolean,text)'::regprocedure)
+    and has_function_privilege('authenticated',
+      'private.admin_review_payment_core(uuid,boolean,text)', 'execute')
+    and not has_function_privilege('anon',
+      'private.admin_review_payment_core(uuid,boolean,text)', 'execute'),
+  'private payment review helper is server-privileged and unavailable to anonymous users'
 );
 
 
