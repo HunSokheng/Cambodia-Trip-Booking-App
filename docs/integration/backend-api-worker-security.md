@@ -102,4 +102,7 @@ The staging Worker was redeployed after support/notification routes and redirect
 
 ## Final backend CI evidence — 2026-12-22
 
-API CI passed on head `db9fa7357bf17ed08a79edbdf9affa31bc5e5904`: 22 Node API tests and 16 Worker tests passed. The staging HTTP smoke passed liveness, public trip JSON and CORS, unauthorized customer/admin/support/notification routes, and hostile-origin denial. Backend Security Scans passed. Supabase Local Database CI is still in progress and must pass before merge.
+API CI passed on head `db9fa7357bf17ed08a79edbdf9affa31bc5e5904`: 22 Node API tests and 16 Worker tests passed. The staging HTTP smoke passed liveness, public trip JSON and CORS, unauthorized customer/admin/support/notification routes, and hostile-origin denial. Backend Security Scans passed. Supabase Local Database CI passed on the same head: 47 pgTAP assertions across two SQL test files passed on a clean local database.
+
+
+Final release-gate snapshot: API CI, Backend Security Scans, and Supabase Local Database CI all passed on commit `db9fa7357bf17ed08a79edbdf9affa31bc5e5904`. The staging Worker final deployment is 100% active at workers.dev; deployment `c4f9cb84-7557-4925-bdf6-d1872b3963d6`, version `fa053a2b-049a-40df-8580-6c336523ad46`. The smoke suite passed after temporary diagnostics were removed.
