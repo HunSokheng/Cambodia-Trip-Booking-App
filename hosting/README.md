@@ -3,14 +3,16 @@
 ## Cloudflare production API edge
 
 The production Angular build uses the Cloudflare Worker
-`cambodia-trip-booking-prod-api-edge` as its API base URL. The Worker talks
-directly to Supabase with the publishable key for catalogue, authentication,
-booking, payment-reference, and favorites requests. It does not use a
-service-role key.
+`cambodia-trip-booking-prod-api-edge` as its API base URL. The deployed Worker
+version has not yet been updated with the customer-favorites and admin-customer
+routes. The branch implementation talks directly to Supabase with the
+publishable key for catalogue, authentication, booking, payment-reference, and
+favorites requests; it does not use a service-role key.
 
-The Worker forwards only `GET /v1/admin/customers` and
-`POST /v1/admin/customers` to the trusted Render Node API. Configure the
-non-secret Worker variable:
+The updated branch Worker forwards only `GET /v1/admin/customers` and
+`POST /v1/admin/customers` to the trusted Render Node API. This routing change
+is not live until the Worker is deployed. Before that deployment, configure
+the non-secret Worker variable:
 
 ```text
 ADMIN_API_ORIGIN=https://cambodia-trip-booking-production-api.onrender.com
