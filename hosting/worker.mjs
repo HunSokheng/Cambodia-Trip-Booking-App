@@ -327,12 +327,29 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
         rateLimitOk = false;
       }
     }
+    const config = validSupabaseConfig(env);
+    let supabaseProbeStatus = 0;
+    let supabaseProbeOk = false;
+    if (config) {
+      try {
+        const probe = await fetch(new URL('trips?select=id&limit=1', config.base), {
+          headers: {apikey: config.key},
+          signal: AbortSignal.timeout(5000),
+        });
+        supabaseProbeStatus = probe.status;
+        supabaseProbeOk = probe.ok;
+      } catch {
+        supabaseProbeStatus = 0;
+      }
+    }
     return response(200, {
       hasApiRateLimiter: Boolean(limiter),
       hasLimitFunction: typeof limiter?.limit === 'function',
       hasClientIp: Boolean(clientIp),
       rateLimitOk,
-      supabaseConfigValid: Boolean(validSupabaseConfig(env)),
+      supabaseConfigValid: Boolean(config),
+      supabaseProbeStatus,
+      supabaseProbeOk,
     }, originalMethod, requestId, normalizedPath, corsHeaders);
   }
   if (!path) {
