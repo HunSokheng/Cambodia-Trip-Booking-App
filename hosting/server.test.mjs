@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 process.env.SUPABASE_URL='https://test.supabase.co';
 process.env.SUPABASE_PUBLISHABLE_KEY='sb_publishable_test';
 process.env.WEB_ORIGIN='https://app.example.org';
+process.env.WEB_ORIGINS='https://cambodia-trip-booking.pages.dev,https://cambodia-trip-booking-staging-web.onrender.com';
 process.env.SUPABASE_SERVICE_ROLE_KEY='service-role-fixture';
 const {api}=await import('./server.mjs');
 test('API boundaries, root response, query strings, and authentication forwarding',async t=>{
@@ -35,6 +36,32 @@ test('API boundaries, root response, query strings, and authentication forwardin
   await get('/v1/bookings',{headers:{Authorization:'Bearer a.b.c'}});
   assert.equal(calls.at(-1).options.headers.Authorization,'Bearer a.b.c');
   assert.equal(calls.at(-1).url.pathname,'/rest/v1/booking_requests');
+});
+
+test('CORS allows configured Cloudflare and staging web origins and rejects lookalikes',async t=>{
+  const calls=[];
+  const server=api(async(url,options)=>{
+    calls.push({url,options});
+    return Response.json([]);
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  const send=origin=>fetch('http://127.0.0.1:'+server.address().port+'/v1/destinations',{
+    headers:{origin},
+  });
+  for (const origin of [
+    'https://cambodia-trip-booking.pages.dev',
+    'https://cambodia-trip-booking-staging-web.onrender.com',
+    'https://app.example.org',
+  ]) {
+    const response=await send(origin);
+    assert.equal(response.status,200);
+    assert.equal(response.headers.get('access-control-allow-origin'),origin);
+  }
+  const denied=await send('https://cambodia-trip-booking.pages.dev.attacker.example');
+  assert.equal(denied.status,403);
+  assert.equal(denied.headers.get('access-control-allow-origin'),null);
+  assert.equal(calls.length,3);
 });
 
 test('profile reads are scoped to the signed-in user',async t=>{
