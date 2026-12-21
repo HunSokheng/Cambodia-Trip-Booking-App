@@ -1,5 +1,33 @@
 # Render service
 
+## Cloudflare production API edge
+
+The production Angular build uses the Cloudflare Worker
+`cambodia-trip-booking-prod-api-edge` as its API base URL. The Worker talks
+directly to Supabase with the publishable key for catalogue, authentication,
+booking, payment-reference, and favorites requests. It does not use a
+service-role key.
+
+The Worker forwards only `GET /v1/admin/customers` and
+`POST /v1/admin/customers` to the trusted Render Node API. Configure the
+non-secret Worker variable:
+
+```text
+ADMIN_API_ORIGIN=https://cambodia-trip-booking-production-api.onrender.com
+```
+
+The Worker validates this destination against the exact production Render API
+hostname. The Render API must separately have the protected
+`SUPABASE_SERVICE_ROLE_KEY` secret configured for customer invitations.
+Keep the service-role key only in the Render API environment; never copy it to
+the Worker, frontend, or a repository.
+
+The Render API's `WEB_ORIGIN` / `WEB_ORIGINS` allowlist must include the
+exact production frontend origin forwarded by the Worker. The Worker itself
+uses its exact `WEB_ORIGIN` value for browser CORS. Verify both allowlists
+before deploying a Worker change. Staging currently calls its Render API
+directly and does not use this production Worker route.
+
 Run from the repository root with Node 22. The service has no third-party
 runtime packages. Use a local ignored .env.render containing SUPABASE_URL and
 SUPABASE_PUBLISHABLE_KEY. Set WEB_ORIGIN to the canonical HTTPS web origin used for Supabase Auth
