@@ -315,57 +315,6 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
   if (route === 'GET /health/live') {
     return response(200, {status: 'alive'}, originalMethod, requestId, normalizedPath, corsHeaders);
   }
-  if (normalizedPath === '/health/diagnostics' && env.DEPLOYMENT_ENVIRONMENT === 'staging') {
-    const limiter = env.API_RATE_LIMITER;
-    const clientIp = request.headers.get('cf-connecting-ip');
-    let rateLimitOk = false;
-    if (limiter && typeof limiter.limit === 'function' && clientIp) {
-      try {
-        const result = await limiter.limit({key: 'diagnostic:' + clientIp});
-        rateLimitOk = typeof result?.success === 'boolean';
-      } catch {
-        rateLimitOk = false;
-      }
-    }
-    const config = validSupabaseConfig(env);
-    let routeProbeStatus = 0;
-    let routeProbeJson = false;
-    let routeProbeIsArray = false;
-    let routeProbeContentType = '';
-    const routePath = routes.get('GET /v1/trips');
-    if (config && routePath) {
-      try {
-        const probe = await upstream(new URL('/rest/v1/' + routePath, config.base), {
-          headers: {apikey: config.key, 'Content-Type': 'application/json'},
-          signal: AbortSignal.timeout(5000),
-        });
-        routeProbeStatus = probe.status;
-        routeProbeContentType = probe.headers.get('content-type') || '';
-        const probeText = await probe.text();
-        try {
-          const parsed = JSON.parse(probeText);
-          routeProbeJson = true;
-          routeProbeIsArray = Array.isArray(parsed);
-        } catch {
-          routeProbeJson = false;
-        }
-      } catch {
-        routeProbeStatus = 0;
-      }
-    }
-    return response(200, {
-      hasApiRateLimiter: Boolean(limiter),
-      hasLimitFunction: typeof limiter?.limit === 'function',
-      hasClientIp: Boolean(clientIp),
-      rateLimitOk,
-      supabaseConfigValid: Boolean(config),
-      routePathPresent: Boolean(routePath),
-      routeProbeStatus,
-      routeProbeJson,
-      routeProbeIsArray,
-      routeProbeContentType,
-    }, originalMethod, requestId, normalizedPath, corsHeaders);
-  }
   if (!path) {
     return response(404, {error: 'Unknown route'}, originalMethod, requestId, normalizedPath || 'other', corsHeaders);
   }
@@ -382,7 +331,7 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
   const limiter = authSensitiveRoute ? env.AUTH_RATE_LIMITER : env.API_RATE_LIMITER;
   const clientIp = request.headers.get('cf-connecting-ip');
   if (!limiter || typeof limiter.limit !== 'function' || !clientIp) {
-    return response(503, {error: 'Service unavailable', ...(env.DEPLOYMENT_ENVIRONMENT === 'staging' ? {code: 'rate_limit_binding_missing'} : {})}, originalMethod, requestId, normalizedPath, corsHeaders);
+    return response(503, {error: 'Service unavailable'}, originalMethod, requestId, normalizedPath, corsHeaders);
   }
   try {
     const {success} = await limiter.limit({
@@ -392,12 +341,12 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
       return response(429, {error: 'Rate limit exceeded'}, originalMethod, requestId, normalizedPath, corsHeaders);
     }
   } catch {
-    return response(503, {error: 'Service unavailable', ...(env.DEPLOYMENT_ENVIRONMENT === 'staging' ? {code: 'rate_limit_binding_error'} : {})}, originalMethod, requestId, normalizedPath, corsHeaders);
+    return response(503, {error: 'Service unavailable'}, originalMethod, requestId, normalizedPath, corsHeaders);
   }
 
   const config = validSupabaseConfig(env);
   if (!config) {
-    return response(503, {error: 'Service unavailable', ...(env.DEPLOYMENT_ENVIRONMENT === 'staging' ? {code: 'supabase_config_invalid'} : {})}, originalMethod, requestId, normalizedPath, corsHeaders);
+    return response(503, {error: 'Service unavailable'}, originalMethod, requestId, normalizedPath, corsHeaders);
   }
   const {base, key} = config;
   const login = normalizedPath === '/v1/login';
@@ -556,7 +505,7 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
     });
     if (!result.ok) {
       const status = [400, 401, 403, 409, 422, 429].includes(result.status) ? result.status : 503;
-      return response(status, {error: 'Request unsuccessful', ...(env.DEPLOYMENT_ENVIRONMENT === 'staging' ? {code: 'supabase_upstream_error', upstreamStatus: result.status} : {})}, originalMethod, requestId, normalizedPath, corsHeaders);
+      return response(status, {error: 'Request unsuccessful'}, originalMethod, requestId, normalizedPath, corsHeaders);
     }
     if (logout || path === 'rpc/save_traveller') {
       return response(204, null, originalMethod, requestId, normalizedPath, corsHeaders);
@@ -588,9 +537,8 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
     if (method === 'GET' && !Array.isArray(data) && normalizedPath !== '/v1/me/role') throw Error();
     return response(200, normalizedPath === '/health/ready' ? {status: 'ready'} : data,
       originalMethod, requestId, normalizedPath, corsHeaders);
-  } catch (error) {
-    const detail = error instanceof Error ? error.message.slice(0, 160) : 'unknown';
-    return response(503, {error: 'Service unavailable', ...(env.DEPLOYMENT_ENVIRONMENT === 'staging' ? {code: 'worker_internal_error', detail} : {})}, originalMethod, requestId, normalizedPath, corsHeaders);
+  } catch {
+    return response(503, {error: 'Service unavailable'}, originalMethod, requestId, normalizedPath, corsHeaders);
   }
 }
 
