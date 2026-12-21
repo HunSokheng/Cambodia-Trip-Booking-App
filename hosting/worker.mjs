@@ -315,6 +315,26 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
   if (route === 'GET /health/live') {
     return response(200, {status: 'alive'}, originalMethod, requestId, normalizedPath, corsHeaders);
   }
+  if (normalizedPath === '/health/diagnostics' && env.DEPLOYMENT_ENVIRONMENT === 'staging') {
+    const limiter = env.API_RATE_LIMITER;
+    const clientIp = request.headers.get('cf-connecting-ip');
+    let rateLimitOk = false;
+    if (limiter && typeof limiter.limit === 'function' && clientIp) {
+      try {
+        const result = await limiter.limit({key: 'diagnostic:' + clientIp});
+        rateLimitOk = typeof result?.success === 'boolean';
+      } catch {
+        rateLimitOk = false;
+      }
+    }
+    return response(200, {
+      hasApiRateLimiter: Boolean(limiter),
+      hasLimitFunction: typeof limiter?.limit === 'function',
+      hasClientIp: Boolean(clientIp),
+      rateLimitOk,
+      supabaseConfigValid: Boolean(validSupabaseConfig(env)),
+    }, originalMethod, requestId, normalizedPath, corsHeaders);
+  }
   if (!path) {
     return response(404, {error: 'Unknown route'}, originalMethod, requestId, normalizedPath || 'other', corsHeaders);
   }
