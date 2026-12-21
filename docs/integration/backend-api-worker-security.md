@@ -77,7 +77,7 @@ Latest version id: `dc667cbf-f114-4966-8bd3-6c98ff8975f6` (100% on workers.dev).
 
 It uses the staging Supabase project and staging Render API origin only. Cloudflare reports observability enabled and the two rate-limit bindings configured. The Worker enforces 10 auth-sensitive requests/minute and 120 general API requests/minute per Cloudflare location. These bindings are deployed on staging only; production Worker configuration has not been changed.
 
-The live HTTP smoke script is committed at `hosting/staging-smoke.sh` and is part of the draft PR's API CI. The external Worker URL could not be reached by the available web/container test clients in this session, and the new branch has not produced a CI run yet. Therefore HTTP routing is deployed/configured but not yet reported as smoke-tested.
+The live HTTP smoke script is committed at `hosting/staging-smoke.sh` and is part of the draft PR's API CI. Latest API CI passed the smoke against the final staging Worker deployment.
 
 ## Current review state
 
@@ -97,4 +97,9 @@ The first local Supabase CI run exposed inherited table-level grants on the new 
 The first local Supabase CI run exposed inherited table-level grants on the new support/notification tables. A corrective migration `20261221180726_restrict_support_notification_grants` was applied to staging and committed to this branch. It revokes inherited table grants, then grants only the required support-ticket SELECT/INSERT and staff-update columns, plus notification SELECT and read_at update. Staging catalog checks now confirm no authenticated DELETE on tickets, no authenticated INSERT on notifications, and no customer update privileges on ticket owner/message fields. The next CI run must confirm all 14 pgTAP assertions pass on a clean local database.
 
 
-The staging Worker was redeployed after the support/notification routes were added. Cloudflare confirms the new version is active at 100% on workers.dev with observability and both rate-limit bindings. The next API CI run will execute the staging HTTP smoke against this version.
+The staging Worker was redeployed after support/notification routes and redirect handling were corrected. Cloudflare confirms the final version is active at 100% on workers.dev with observability and both rate-limit bindings. API CI passed against this final deployment. Temporary staging diagnostics were removed before the final deployment.
+
+
+## Final backend CI evidence — 2026-12-22
+
+API CI passed on head `db9fa7357bf17ed08a79edbdf9affa31bc5e5904`: 22 Node API tests and 16 Worker tests passed. The staging HTTP smoke passed liveness, public trip JSON and CORS, unauthorized customer/admin/support/notification routes, and hostile-origin denial. Backend Security Scans passed. Supabase Local Database CI is still in progress and must pass before merge.
