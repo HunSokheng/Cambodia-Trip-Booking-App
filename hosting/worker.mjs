@@ -6,6 +6,7 @@ const routes = new Map([
   ['GET /v1/me/role', 'rpc/current_user_role'],
   ['POST /v1/profile', 'rpc/save_traveller'],
   ['GET /v1/bookings', 'booking_requests?order=created_at.desc'],
+  ['GET /v1/favorites', 'favorites?select=id,created_at,destination_id,trip_id,destinations(id,name,province,image_asset),trips(id,title,destination_id,image_asset)&order=created_at.desc'],
   ['GET /v1/admin/bookings', 'booking_requests?order=created_at.desc'],
   ['POST /v1/bookings', 'rpc/request_trip'],
   ['POST /v1/bookings/payment', 'rpc/submit_aba_payment'],
@@ -132,6 +133,41 @@ function matchCatalogRoute(method, pathname) {
   return null;
 }
 
+function validFavoritePayload(data) {
+  const keys = Object.keys(data);
+  return keys.length === 1 &&
+    ((keys[0] === 'trip_id' && catalogSlug(data.trip_id)) ||
+     (keys[0] === 'destination_id' && catalogSlug(data.destination_id)));
+}
+
+function matchFavoriteRoute(method, pathname) {
+  if (pathname === '/v1/favorites' && method === 'GET') {
+    return {kind: 'list', path: routes.get('GET /v1/favorites')};
+  }
+  if (pathname === '/v1/favorites' && method === 'POST') {
+    return {kind: 'create', path: 'favorites'};
+  }
+  const match = /^\\/v1\\/favorites\\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(pathname);
+  if (match && method === 'DELETE') {
+    return {kind: 'delete', path: 'favorites?id=eq.' + encodeURIComponent(match[1])};
+  }
+  return null;
+}
+
+function validAdminApiOrigin(value) {
+  if (typeof value !== 'string') return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' ||
+        url.hostname !== 'cambodia-trip-booking-production-api.onrender.com' ||
+        url.port || url.pathname !== '/' || url.search || url.hash ||
+        url.username || url.password) return null;
+    return url;
+  } catch {
+    return null;
+  }
+}
+
 function getJwtSubject(authorization) {
   const token = authorization?.startsWith('Bearer ') ? authorization.slice(7) : '';
   const payload = token.split('.')[1];
@@ -197,7 +233,7 @@ async function readJsonBody(request, maxLength) {
   return data;
 }
 
-export async function handleRequest(request, env, upstream = fetch) {
+export async function handleRequest(request, env, upstream = fetch, adminUpstream = fetch) {
   const requestId = crypto.randomUUID();
   const originalMethod = request.method;
   const method = originalMethod === 'HEAD' ? 'GET' : originalMethod;
@@ -213,7 +249,9 @@ export async function handleRequest(request, env, upstream = fetch) {
   }
   const route = method + ' ' + normalizedPath;
   const catalog = matchCatalogRoute(method, normalizedPath);
-  const path = routes.get(route) ?? catalog?.path;
+  const favorite = matchFavoriteRoute(method, normalizedPath);
+  const adminCustomerProxy = normalizedPath === '/v1/admin/customers' && ['GET', 'POST'].includes(method);
+  const path = routes.get(route) ?? catalog?.path ?? favorite?.path ?? (adminCustomerProxy ? 'admin_customer_proxy' : undefined);
   const corsHeaders = {};
   const origin = request.headers.get('origin');
   if (origin) {
@@ -257,7 +295,7 @@ export async function handleRequest(request, env, upstream = fetch) {
 
   if (!login && !register && !refresh && !recovery &&
       (['POST', 'PATCH', 'PUT', 'DELETE'].includes(method) ||
-       ['/v1/profile', '/v1/bookings', '/v1/me/role'].includes(normalizedPath) ||
+       ['/v1/profile', '/v1/bookings', '/v1/favorites', '/v1/me/role'].includes(normalizedPath) ||
        normalizedPath.startsWith('/v1/admin/'))) {
     const token = request.headers.get('authorization');
     const bearer = token?.startsWith('Bearer ') ? token.slice(7) : '';
@@ -273,6 +311,12 @@ export async function handleRequest(request, env, upstream = fetch) {
     try {
       const data = await readJsonBody(request, catalog ? 65536 : 16384);
       if (catalog && !validCatalogPayload(catalog.resource, method, data)) throw Error();
+      if (favorite?.kind === 'create') {
+        if (!validFavoritePayload(data)) throw Error();
+        const subject = getJwtSubject(request.headers.get('authorization'));
+        if (!subject) return response(401, {error: 'Sign in required'}, originalMethod, requestId, normalizedPath, corsHeaders);
+        data.user_id = subject;
+      }
       if (catalog && method === 'PATCH') data.updated_at = new Date().toISOString();
       if ((login || register || recovery) &&
           (typeof data.email !== 'string' || data.email.trim().length < 3 || data.email.length > 254)) throw Error();
@@ -298,9 +342,50 @@ export async function handleRequest(request, env, upstream = fetch) {
     }
   }
 
-  if (catalog && ['POST', 'PATCH', 'DELETE'].includes(method)) {
+  if ((catalog && ['POST', 'PATCH', 'DELETE'].includes(method)) ||
+      (favorite && ['POST', 'DELETE'].includes(method))) {
     headers.Prefer = 'return=representation';
   }
+
+  if (adminCustomerProxy) {
+    const adminOrigin = validAdminApiOrigin(env.ADMIN_API_ORIGIN);
+    if (!adminOrigin) {
+      return response(503, {error: 'Service unavailable'}, originalMethod, requestId, normalizedPath, corsHeaders);
+    }
+    try {
+      const proxyHeaders = new Headers({
+        Authorization: request.headers.get('authorization'),
+      });
+      if (origin) proxyHeaders.set('Origin', origin);
+      if (method === 'POST') proxyHeaders.set('Content-Type', 'application/json');
+      const result = await adminUpstream(new URL('/v1/admin/customers', adminOrigin), {
+        method,
+        headers: proxyHeaders,
+        body: method === 'POST' ? body : undefined,
+        redirect: 'error',
+        signal: AbortSignal.timeout(7000),
+      });
+      if (result.status === 204) {
+        return response(204, null, originalMethod, requestId, normalizedPath, corsHeaders);
+      }
+      let data;
+      try {
+        data = await result.json();
+      } catch {
+        return response(503, {error: 'Service unavailable'}, originalMethod, requestId, normalizedPath, corsHeaders);
+      }
+      if (!result.ok) {
+        const status = [400, 401, 403, 404, 409, 422, 429].includes(result.status)
+          ? result.status
+          : 503;
+        return response(status, data, originalMethod, requestId, normalizedPath, corsHeaders);
+      }
+      return response(result.status, data, originalMethod, requestId, normalizedPath, corsHeaders);
+    } catch {
+      return response(503, {error: 'Service unavailable'}, originalMethod, requestId, normalizedPath, corsHeaders);
+    }
+  }
+
   try {
     const url = new URL((login || register || refresh || logout || recovery || passwordUpdate
       ? '/auth/v1/' : '/rest/v1/') + path, base);
@@ -339,7 +424,7 @@ export async function handleRequest(request, env, upstream = fetch) {
       return response(204, null, originalMethod, requestId, normalizedPath, corsHeaders);
     }
     const data = await result.json();
-    if (catalog) {
+    if (catalog || favorite) {
       if (!Array.isArray(data)) throw Error();
       if (method !== 'GET' && data.length === 0) {
         return response(404, {error: 'Record not found'}, originalMethod, requestId, normalizedPath, corsHeaders);
