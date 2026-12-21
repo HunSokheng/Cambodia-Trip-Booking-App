@@ -27,7 +27,6 @@ The connected staging database reports these ten applied migration versions. The
 | `20261221171019` | `20261221171019_isolate_admin_payment_review_privilege.sql` |
 | `20261221175850` | `20261221175850_customer_support_notifications.sql` |
 | `20261221180726` | `20261221180726_restrict_support_notification_grants.sql` |
-| `20261221180726` | `20261221180726_restrict_support_notification_grants.sql` |
 
 The older local file `20261220000100_restrict_payment_review_columns.sql` was excluded because its content is byte-identical to the applied `20261221170921` migration and that older version is not in the remote migration list. This avoids running the same DDL twice on a fresh local database.
 
