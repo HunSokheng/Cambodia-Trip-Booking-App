@@ -2,13 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {handleRequest} from './worker.mjs';
 
+const allowRateLimit = {limit: async () => ({success: true})};
 const env = {
   SUPABASE_URL: 'https://projectref.supabase.co',
   SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test_key',
   WEB_ORIGIN: 'https://booking.example.org',
+  AUTH_RATE_LIMITER: allowRateLimit,
+  API_RATE_LIMITER: allowRateLimit,
 };
-const request = (path, init = {}) =>
-  new Request('https://api.example.workers.dev' + path, init);
+const request = (path, init = {}) => {
+  const headers = new Headers(init.headers);
+  if (!headers.has('cf-connecting-ip')) headers.set('cf-connecting-ip', '198.51.100.7');
+  return new Request('https://api.example.workers.dev' + path, {...init, headers});
+};
 const token = 'header.payload.signature';
 const userId = '11111111-1111-4111-8111-111111111111';
 const userToken = () => {
@@ -46,6 +52,35 @@ test('CORS accepts only the configured origin and answers preflight', async () =
   assert.equal(preflight.headers.get('access-control-allow-origin'), env.WEB_ORIGIN);
   assert.equal(preflight.headers.get('access-control-allow-methods'),
     'GET, POST, PATCH, DELETE, HEAD, OPTIONS');
+});
+
+test('rate limits authentication and API requests and fails closed when a binding is absent', async () => {
+  let authKey = '';
+  const blockedAuth = await handleRequest(request('/v1/login', {
+    method: 'POST',
+    headers: {'content-type': 'application/json'},
+    body: JSON.stringify({email: 'test@example.org', password: 'password'}),
+  }), {
+    ...env,
+    AUTH_RATE_LIMITER: {limit: async ({key}) => { authKey = key; return {success: false}; }},
+  });
+  assert.equal(blockedAuth.status, 429);
+  assert.equal(authKey, 'auth:198.51.100.7');
+
+  let apiKey = '';
+  const blockedApi = await handleRequest(request('/v1/trips'), {
+    ...env,
+    API_RATE_LIMITER: {limit: async ({key}) => { apiKey = key; return {success: false}; }},
+  });
+  assert.equal(blockedApi.status, 429);
+  assert.equal(apiKey, 'api:198.51.100.7');
+
+  const missingBinding = await handleRequest(request('/v1/trips'), {
+    SUPABASE_URL: env.SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY: env.SUPABASE_PUBLISHABLE_KEY,
+    WEB_ORIGIN: env.WEB_ORIGIN,
+  });
+  assert.equal(missingBinding.status, 503);
 });
 
 test('public catalogue reads use fixed upstream filters and the publishable key', async () => {

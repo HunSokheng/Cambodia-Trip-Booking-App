@@ -285,6 +285,31 @@ export async function handleRequest(request, env, upstream = fetch, adminUpstrea
     return response(404, {error: 'Unknown route'}, originalMethod, requestId, normalizedPath || 'other', corsHeaders);
   }
 
+  // Cloudflare Rate Limiting bindings are approximate per location, but
+  // provide a useful per-IP abuse barrier. Missing bindings fail closed.
+  const authSensitiveRoute = [
+    'POST /v1/login',
+    'POST /v1/register',
+    'POST /v1/refresh',
+    'POST /v1/password/recovery',
+    'POST /v1/password/update',
+  ].includes(route);
+  const limiter = authSensitiveRoute ? env.AUTH_RATE_LIMITER : env.API_RATE_LIMITER;
+  const clientIp = request.headers.get('cf-connecting-ip');
+  if (!limiter || typeof limiter.limit !== 'function' || !clientIp) {
+    return response(503, {error: 'Service unavailable'}, originalMethod, requestId, normalizedPath, corsHeaders);
+  }
+  try {
+    const {success} = await limiter.limit({
+      key: (authSensitiveRoute ? 'auth:' : 'api:') + clientIp,
+    });
+    if (!success) {
+      return response(429, {error: 'Rate limit exceeded'}, originalMethod, requestId, normalizedPath, corsHeaders);
+    }
+  } catch {
+    return response(503, {error: 'Service unavailable'}, originalMethod, requestId, normalizedPath, corsHeaders);
+  }
+
   const config = validSupabaseConfig(env);
   if (!config) {
     return response(503, {error: 'Service unavailable'}, originalMethod, requestId, normalizedPath, corsHeaders);
