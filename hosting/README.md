@@ -114,3 +114,16 @@ Staff endpoints:
 - `PATCH /v1/admin/support/tickets/:id` with an allowlisted status and optional reply.
 
 RLS, not frontend guards, is the authorization boundary. The API derives ticket ownership from the verified bearer subject. Customer notification inserts are trigger-only. Cloudflare Worker rate-limit bindings are required; the Worker fails closed if the bindings or client IP are missing.
+
+
+## Malware scanning with ClamAV
+
+The Node API includes a bounded-buffer ClamAV client and isolated protocol
+tests. See [the ClamAV setup and integration guide](./clamav.md) for Ubuntu
+WSL installation, EICAR verification, local socket configuration, fail-closed
+usage, and the production hosting boundary.
+
+The current API does not yet provide a file-upload endpoint, so this scanner
+module is not yet wired into a customer/admin upload workflow. Do not treat
+uploads as scanned until a tested upload route invokes the scanner before
+files are promoted to approved storage.
