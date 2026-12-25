@@ -85,7 +85,7 @@ clamscan --version
 Create and scan the standard harmless EICAR antivirus test string:
 
 ```bash
-printf '%s' 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' > /tmp/eicar.com
+printf '%s' 'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' > /tmp/eicar.com
 clamscan /tmp/eicar.com
 sudo clamdscan --fdpass /tmp/eicar.com
 sudo rm -f /tmp/eicar.com
