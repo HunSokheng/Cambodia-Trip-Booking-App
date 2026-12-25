@@ -14,7 +14,7 @@ async function fakeClamd(t, reply, { respond = true } = {}) {
     socket.on('data', chunk => {
       request = Buffer.concat([request, chunk]);
       if (respond && request.length >= 4 && request.subarray(-4).equals(Buffer.alloc(4))) {
-        socket.end(Buffer.from(`${reply}\\0`));
+        socket.end(Buffer.from(`${reply}\0`));
       }
     });
   });
