@@ -45,10 +45,12 @@ jobs:
 
       - name: Update ClamAV signatures
         run: |
+          sudo systemctl stop clamav-freshclam.service || true
+          sudo mkdir -p "$RUNNER_TEMP/clamav-db"
           clamscan --version
-          mkdir -p "$RUNNER_TEMP/clamav-db"
-          freshclam --stdout --datadir="$RUNNER_TEMP/clamav-db" \
+          sudo freshclam --stdout --datadir="$RUNNER_TEMP/clamav-db" \
             --log="$RUNNER_TEMP/freshclam.log" --verbose
+          sudo chown -R "$USER":"$USER" "$RUNNER_TEMP/clamav-db"
 
       - name: Scan the complete checked-out repository
         run: |
