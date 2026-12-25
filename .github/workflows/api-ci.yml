@@ -37,7 +37,7 @@ jobs:
         run: node --check server.mjs
       - name: Run API tests
         working-directory: hosting
-        run: node --test server.test.mjs
+        run: node --test server.test.mjs clamav.test.mjs
       - name: Run Cloudflare Worker tests
         working-directory: hosting
         run: node --test worker.test.mjs
