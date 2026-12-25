@@ -30,13 +30,31 @@ concurrency:
 
 jobs:
   sast-and-secrets:
-    name: Static analysis and secret detection
+    name: Static analysis, secret detection and malware scan
     runs-on: ubuntu-latest
     steps:
       - name: Checkout full history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
+
+      - name: Install ClamAV
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clamav clamav-freshclam
+
+      - name: Update ClamAV signatures
+        run: |
+          clamscan --version
+          sudo freshclam --stdout --verbose
+
+      - name: Scan the complete checked-out repository
+        run: |
+          set -o pipefail
+          clamscan --recursive --infected --allmatch --verbose \
+            --max-filesize=0 --max-scansize=0 --alert-exceeds-max \
+            --exclude-dir='^./.git$' .
+        shell: bash
 
       - name: Run Gitleaks
         run: |
