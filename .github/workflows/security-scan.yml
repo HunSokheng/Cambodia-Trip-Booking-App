@@ -47,6 +47,9 @@ jobs:
         run: |
           sudo systemctl stop clamav-freshclam.service || true
           sudo mkdir -p "$RUNNER_TEMP/clamav-db"
+          sudo chown -R clamav:clamav "$RUNNER_TEMP/clamav-db"
+          sudo touch "$RUNNER_TEMP/freshclam.log"
+          sudo chown clamav:clamav "$RUNNER_TEMP/freshclam.log"
           clamscan --version
           sudo freshclam --stdout --datadir="$RUNNER_TEMP/clamav-db" \
             --log="$RUNNER_TEMP/freshclam.log" --verbose
