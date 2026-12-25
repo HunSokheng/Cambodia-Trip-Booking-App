@@ -74,7 +74,7 @@ export function scanBuffer(buffer, {
     });
 
     socket.on('connect', () => {
-      socket.write(Buffer.from('zINSTREAM\\0', 'ascii'));
+      socket.write(Buffer.from('zINSTREAM\0', 'ascii'));
       for (let offset = 0; offset < buffer.length; offset += CHUNK_BYTES) {
         const chunk = buffer.subarray(offset, Math.min(offset + CHUNK_BYTES, buffer.length));
         const length = Buffer.allocUnsafe(4);
