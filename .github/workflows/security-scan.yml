@@ -46,12 +46,15 @@ jobs:
       - name: Update ClamAV signatures
         run: |
           clamscan --version
-          sudo freshclam --stdout --verbose
+          mkdir -p "$RUNNER_TEMP/clamav-db"
+          freshclam --stdout --datadir="$RUNNER_TEMP/clamav-db" \
+            --log="$RUNNER_TEMP/freshclam.log" --verbose
 
       - name: Scan the complete checked-out repository
         run: |
           set -o pipefail
-          clamscan --recursive --infected --allmatch --verbose \
+          clamscan --database="$RUNNER_TEMP/clamav-db" \
+            --recursive --infected --allmatch --verbose \
             --max-filesize=0 --max-scansize=0 --alert-exceeds-max \
             --exclude-dir='^./.git$' .
         shell: bash
